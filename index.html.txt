@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Controle Financeiro - Moto &amp; Cartões</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen pb-24">
+  <!-- Cabeçalho -->
+  <header class="sticky top-0 z-30 bg-emerald-800 text-white shadow-md">
+    <div class="max-w-3xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+      <div class="min-w-0">
+        <h1 class="text-base sm:text-lg font-extrabold tracking-tight truncate">
+          Controle Financeiro - Moto &amp; Cartões
+        </h1>
+        <p class="text-xs text-emerald-100">Moeda: Libras esterlinas (£) • Uso diário</p>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <input
+          type="month"
+          id="monthSelector"
+          aria-label="Selecionar mês"
+          class="bg-emerald-900/80 border border-emerald-500/40 text-white text-xs sm:text-sm font-semibold rounded-xl px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-amber-400"
+        />
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-4 pt-4 space-y-4">
+    <!-- Banner de status de backup -->
+    <section id="backupBanner" class="rounded-2xl border p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 shadow-sm">
+      <div class="flex items-start gap-2.5">
+        <span id="backupIcon" class="text-lg leading-none mt-0.5">☁️</span>
+        <div class="text-xs sm:text-sm">
+          <p id="backupTitle" class="font-bold">Verificando backup...</p>
+          <p id="backupSubtitle" class="text-slate-600">Seus dados ficam salvos no navegador e podem ser enviados ao Google Drive.</p>
+        </div>
+      </div>
+      <button
+        type="button"
+        id="openBackupModalBtn"
+        class="shrink-0 bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white text-xs font-semibold px-3.5 py-2.5 rounded-xl transition"
+      >
+        Backup Drive
+      </button>
+    </section>
+
+    <!-- Resumo principal (inspirado em RECEITAS / DESPESAS / SALDO) -->
+    <section class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div class="bg-white rounded-2xl p-3.5 border border-emerald-200 shadow-sm">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Receitas</p>
+        <p id="sumIncome" class="text-lg sm:text-xl font-extrabold text-emerald-800 tabular-nums mt-1">£0.00</p>
+      </div>
+      <div class="bg-white rounded-2xl p-3.5 border border-rose-200 shadow-sm">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-rose-700">Despesas</p>
+        <p id="sumExpense" class="text-lg sm:text-xl font-extrabold text-rose-700 tabular-nums mt-1">£0.00</p>
+      </div>
+      <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Saldo</p>
+        <p id="sumBalance" class="text-lg sm:text-xl font-extrabold text-slate-900 tabular-nums mt-1">£0.00</p>
+      </div>
+      <div class="bg-amber-50 rounded-2xl p-3.5 border-2 border-amber-400 shadow-sm">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-amber-800">Cartão Crédito</p>
+        <p id="sumCard" class="text-lg sm:text-xl font-extrabold text-amber-900 tabular-nums mt-1">£0.00</p>
+      </div>
+    </section>
+
+    <!-- Breakdown por categoria + gráfico SVG -->
+    <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-sm font-bold text-slate-800">Resumo por Categoria (Mês)</h2>
+        <span class="text-xs text-slate-500">Cartão destacado</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+        <div class="sm:col-span-5 flex flex-col items-center justify-center">
+          <svg id="donutChart" viewBox="0 0 180 180" class="w-40 h-40" role="img" aria-label="Gráfico de despesas por categoria">
+            <circle cx="90" cy="90" r="62" fill="none" stroke="#e2e8f0" stroke-width="24" />
+          </svg>
+          <p id="chartCenterText" class="text-xs font-bold text-slate-600 -mt-24 mb-16 tabular-nums">£0.00</p>
+        </div>
+        <div class="sm:col-span-7 space-y-2 text-sm">
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+            <span class="flex items-center gap-2 font-medium text-slate-700">
+              <span class="w-3 h-3 rounded-full bg-emerald-600 inline-block"></span> Moto
+            </span>
+            <span id="catMoto" class="font-bold tabular-nums text-slate-900">£0.00</span>
+          </div>
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+            <span class="flex items-center gap-2 font-medium text-slate-700">
+              <span class="w-3 h-3 rounded-full bg-amber-500 inline-block"></span> Alimentação
+            </span>
+            <span id="catFood" class="font-bold tabular-nums text-slate-900">£0.00</span>
+          </div>
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+            <span class="flex items-center gap-2 font-medium text-slate-700">
+              <span class="w-3 h-3 rounded-full bg-indigo-600 inline-block"></span> Despesas Fixas
+            </span>
+            <span id="catFixed" class="font-bold tabular-nums text-slate-900">£0.00</span>
+          </div>
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-rose-50 border border-rose-100">
+            <span class="flex items-center gap-2 font-medium text-rose-800">
+              <span class="w-3 h-3 rounded-full bg-rose-600 inline-block"></span> Cartão / Outros
+            </span>
+            <span id="catCardOther" class="font-bold tabular-nums text-rose-900">£0.00</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Formulário de registro rápido -->
+    <section id="formSection" class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+      <div class="flex items-center justify-between mb-3">
+        <h2 id="formTitle" class="text-sm sm:text-base font-extrabold text-slate-900">Novo Lançamento Rápido</h2>
+        <button
+          type="button"
+          id="cancelEditBtn"
+          class="hidden text-xs font-semibold text-rose-600 hover:underline px-2 py-1"
+        >
+          Cancelar edição
+        </button>
+      </div>
+
+      <form id="entryForm" class="space-y-3" novalidate>
+        <input type="hidden" id="editId" />
+
+        <!-- Tipo: Despesa ou Receita -->
+        <div class="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            data-type="expense"
+            class="type-btn py-3 rounded-xl font-bold text-sm border-2 transition bg-rose-600 text-white border-rose-600"
+          >
+            − Despesa
+          </button>
+          <button
+            type="button"
+            data-type="income"
+            class="type-btn py-3 rounded-xl font-bold text-sm border-2 transition bg-white text-emerald-700 border-emerald-200"
+          >
+            + Receita
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="entryDate" class="block text-xs font-semibold text-slate-600 mb-1">Data</label>
+            <input
+              type="date"
+              id="entryDate"
+              required
+              class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-600"
+            />
+          </div>
+          <div>
+            <label for="entryAmount" class="block text-xs font-semibold text-slate-600 mb-1">Valor (£)</label>
+            <input
+              type="number"
+              id="entryAmount"
+              step="0.01"
+              min="0.01"
+              placeholder="0.00"
+              required
+              class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label for="entryDesc" class="block text-xs font-semibold text-slate-600 mb-1">Descrição (o que foi)</label>
+          <input
+            type="text"
+            id="entryDesc"
+            placeholder="Ex.: Combustível, Almoço, Mercado, Oficina, Seguro"
+            required
+            class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="entryCategory" class="block text-xs font-semibold text-slate-600 mb-1">Categoria</label>
+            <select
+              id="entryCategory"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+            >
+              <option value="Moto">Moto</option>
+              <option value="Alimentação">Alimentação</option>
+              <option value="Despesas Fixas">Despesas Fixas</option>
+              <option value="Cartão de Crédito">Cartão de Crédito</option>
+              <option value="Outros">Outros</option>
+              <option value="Receita">Receita</option>
+            </select>
+          </div>
+          <div>
+            <label for="entryPayment" class="block text-xs font-semibold text-slate-600 mb-1">Forma de Pagamento</label>
+            <select
+              id="entryPayment"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+            >
+              <option value="Dinheiro/Débito">Dinheiro/Débito</option>
+              <option value="Débito Direto">Débito Direto</option>
+              <option value="Cartão de Crédito">Cartão de Crédito</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="cardNameWrapper" class="hidden">
+          <label for="entryCardName" class="block text-xs font-semibold text-amber-800 mb-1">Nome do Cartão (opcional)</label>
+          <input
+            type="text"
+            id="entryCardName"
+            placeholder="Ex.: Monzo, Amex, Barclaycard"
+            class="w-full rounded-xl border border-amber-300 bg-amber-50/50 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
+          />
+        </div>
+
+        <p id="formError" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
+
+        <button
+          type="submit"
+          id="submitBtn"
+          class="w-full bg-emerald-700 hover:bg-emerald-800 active:scale-[0.99] text-white font-bold text-sm py-3.5 rounded-xl shadow-sm transition"
+        >
+          Salvar Lançamento
+        </button>
+      </form>
+    </section>
+
+    <!-- Filtros -->
+    <section class="space-y-2">
+      <div class="flex items-center justify-between px-1">
+        <h2 class="text-sm font-extrabold text-slate-800">Lançamentos do Mês</h2>
+        <span id="entriesCount" class="text-xs font-semibold text-slate-500">0 itens</span>
+      </div>
+      <div id="filterBar" class="flex gap-2 overflow-x-auto pb-1">
+        <button type="button" data-filter="Todos" class="filter-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white">Todos</button>
+        <button type="button" data-filter="Moto" class="filter-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200">Moto</button>
+        <button type="button" data-filter="Alimentação" class="filter-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200">Alimentação</button>
+        <button type="button" data-filter="Despesas Fixas" class="filter-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200">Despesas Fixas</button>
+        <button type="button" data-filter="Cartão de Crédito" class="filter-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200">Cartão de Crédito</button>
+      </div>
+    </section>
+
+    <!-- Lista de lançamentos -->
+    <section id="entriesList" class="space-y-2.5"></section>
+  </main>
+
+  <!-- Barra inferior de ações rápidas (Google Drive & Resumo) -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 px-3 py-2.5">
+    <div class="max-w-3xl mx-auto grid grid-cols-3 gap-2">
+      <button
+        type="button"
+        id="exportJsonBtn"
+        class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold py-2.5 px-2 rounded-xl transition truncate"
+      >
+        Backup JSON
+      </button>
+      <button
+        type="button"
+        id="exportCsvBtn"
+        class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold py-2.5 px-2 rounded-xl transition truncate"
+      >
+        CSV (Sheets)
+      </button>
+      <button
+        type="button"
+        id="copySummaryBtn"
+        class="bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold py-2.5 px-2 rounded-xl transition truncate"
+      >
+        Copiar Resumo
+      </button>
+    </div>
+  </nav>
+
+  <!-- Modal de Backup / Google Drive / Importar -->
+  <div id="backupModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900">Backup &amp; Google Drive</h3>
+        <button type="button" id="closeBackupModalBtn" class="text-slate-500 hover:text-slate-900 font-bold px-2 py-1">✕</button>
+      </div>
+
+      <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 text-xs sm:text-sm text-emerald-950 space-y-1.5">
+        <p class="font-bold">Como salvar no Google Drive em 2 passos:</p>
+        <ol class="list-decimal list-inside space-y-1 text-emerald-900">
+          <li>Toque em <strong>Backup JSON</strong> (para restaurar depois) ou <strong>CSV (Sheets)</strong> (para abrir no Google Planilhas).</li>
+          <li>No menu de compartilhamento do celular, escolha <strong>Drive</strong> ou abra o app <strong>Google Drive</strong> e envie o arquivo baixado.</li>
+        </ol>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <button
+          type="button"
+          id="modalExportJsonBtn"
+          class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold py-3 px-4 rounded-xl"
+        >
+          Baixar Backup JSON
+        </button>
+        <button
+          type="button"
+          id="modalExportCsvBtn"
+          class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold py-3 px-4 rounded-xl"
+        >
+          Baixar CSV (Google Sheets)
+        </button>
+      </div>
+
+      <div class="border-t border-slate-200 pt-3 space-y-2">
+        <label for="importJsonInput" class="block text-xs font-bold text-slate-700">
+          Restaurar Backup JSON
+        </label>
+        <input
+          type="file"
+          id="importJsonInput"
+          accept=".json,application/json"
+          class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-slate-100 file:text-slate-800 hover:file:bg-slate-200"
+        />
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
+        <a
+          href="https://docs.google.com/spreadsheets/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-xs font-bold text-emerald-700 hover:underline py-2"
+        >
+          Abrir Google Sheets ↗
+        </a>
+        <button
+          type="button"
+          id="clearAllBtn"
+          class="text-xs font-bold text-rose-600 hover:bg-rose-50 px-3 py-2 rounded-xl"
+        >
+          Limpar dados locais
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast de feedback -->
+  <div id="toast" class="fixed top-16 inset-x-0 z-50 pointer-events-none flex justify-center px-4 hidden">
+    <div id="toastMsg" class="bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg"></div>
+  </div>
+
+  <script>
+    /**
+     * Controle Financeiro - Moto & Cartões
+     * Armazenamento local + exportação JSON/CSV para Google Drive.
+     */
+    const STORAGE_KEY = 'cf_moto_cartoes_entries_v1';
+    const BACKUP_META_KEY = 'cf_moto_cartoes_last_backup_v1';
+
+    let entries = [];
+    let activeType = 'expense';
+    let activeFilter = 'Todos';
+    let selectedMonth = getCurrentMonth();
+
+    // Formatação em Libras Esterlinas (£#,##0.00)
+    const gbpFormatter = new Intl.NumberFormat('en-GB', {
+      style: 'currency',
+      currency: 'GBP',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+
+    function getCurrentMonth() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function getTodayISO() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toastMsg');
+      toastMsg.textContent = message;
+      toast.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2800);
+    }
+
+    function loadEntries() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            entries = parsed;
+            return;
+          }
+        }
+        // Dados iniciais de exemplo para o mês atual (facilita testar o fluxo)
+        const today = getTodayISO();
+        const monthPrefix = today.slice(0, 7);
+        const day19 = `${monthPrefix}-19`;
+        entries = [
+          {
+            id: 'demo-1',
+            date: day19,
+            type: 'income',
+            description: 'Diária entregas / trabalho',
+            category: 'Receita',
+            paymentMethod: 'Dinheiro/Débito',
+            cardName: '',
+            amount: 165.00
+          },
+          {
+            id: 'demo-2',
+            date: day19,
+            type: 'expense',
+            description: 'Combustível',
+            category: 'Moto',
+            paymentMethod: 'Dinheiro/Débito',
+            cardName: '',
+            amount: 10.00
+          },
+          {
+            id: 'demo-3',
+            date: day19,
+            type: 'expense',
+            description: 'Almoço',
+            category: 'Alimentação',
+            paymentMethod: 'Dinheiro/Débito',
+            cardName: '',
+            amount: 10.00
+          },
+          {
+            id: 'demo-4',
+            date: day19,
+            type: 'expense',
+            description: 'Mercado',
+            category: 'Alimentação',
+            paymentMethod: 'Dinheiro/Débito',
+            cardName: '',
+            amount: 20.00
+          },
+          {
+            id: 'demo-5',
+            date: day19,
+            type: 'expense',
+            description: 'Oficina - revisão moto',
+            category: 'Moto',
+            paymentMethod: 'Cartão de Crédito',
+            cardName: 'Monzo',
+            amount: 80.00
+          },
+          {
+            id: 'demo-6',
+            date: day19,
+            type: 'expense',
+            description: 'Seguro (Débito Direto)',
+            category: 'Despesas Fixas',
+            paymentMethod: 'Débito Direto',
+            cardName: '',
+            amount: 180.00
+          }
+        ];
+        saveEntries();
+      } catch (err) {
+        console.error('Erro ao carregar dados:', err);
+        entries = [];
+      }
+    }
+
+    function saveEntries() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+      } catch (err) {
+        console.error('Erro ao salvar dados:', err);
+        showToast('Aviso: não foi possível salvar no navegador.');
+      }
+    }
+
+    function recordBackupTimestamp() {
+      const nowISO = new Date().toISOString();
+      localStorage.setItem(BACKUP_META_KEY, nowISO);
+      renderBackupBanner();
+    }
+
+    function renderBackupBanner() {
+      const banner = document.getElementById('backupBanner');
+      const title = document.getElementById('backupTitle');
+      const subtitle = document.getElementById('backupSubtitle');
+      const icon = document.getElementById('backupIcon');
+      const lastBackup = localStorage.getItem(BACKUP_META_KEY);
+
+      if (!lastBackup) {
+        banner.className = 'rounded-2xl border border-amber-300 bg-amber-50 p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 shadow-sm';
+        icon.textContent = '⚠️';
+        title.textContent = 'Nenhum backup no Google Drive registrado ainda';
+        subtitle.textContent = 'Exporte um JSON ou CSV para proteger seus lançamentos caso troque de aparelho.';
+        return;
+      }
+
+      const dateObj = new Date(lastBackup);
+      const formatted = dateObj.toLocaleString('pt-BR', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+      const hoursAgo = (Date.now() - dateObj.getTime()) / (1000 * 60 * 60);
+
+      if (hoursAgo > 168) {
+        banner.className = 'rounded-2xl border border-amber-300 bg-amber-50 p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 shadow-sm';
+        icon.textContent = '⏰';
+        title.textContent = `Último backup há mais de 7 dias (${formatted})`;
+        subtitle.textContent = 'Recomendado atualizar seu arquivo no Google Drive.';
+      } else {
+        banner.className = 'rounded-2xl border border-emerald-200 bg-emerald-50 p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 shadow-sm';
+        icon.textContent = '✅';
+        title.textContent = `Backup recente: ${formatted}`;
+        subtitle.textContent = 'Salvo automaticamente no navegador e exportado recentemente.';
+      }
+    }
+
+    function getMonthEntries() {
+      return entries
+        .filter((e) => e.date && e.date.startsWith(selectedMonth))
+        .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    }
+
+    function renderSummary() {
+      const monthEntries = getMonthEntries();
+
+      let income = 0;
+      let expense = 0;
+      let cardTotal = 0;
+      let motoTotal = 0;
+      let foodTotal = 0;
+      let fixedTotal = 0;
+      let cardOrOtherTotal = 0;
+
+      for (const e of monthEntries) {
+        const val = Number(e.amount) || 0;
+        if (e.type === 'income') {
+          income += val;
+        } else {
+          expense += val;
+          const isCard = e.paymentMethod === 'Cartão de Crédito' || e.category === 'Cartão de Crédito';
+          if (isCard) {
+            cardTotal += val;
+          }
+          if (e.category === 'Moto') {
+            motoTotal += val;
+          } else if (e.category === 'Alimentação') {
+            foodTotal += val;
+          } else if (e.category === 'Despesas Fixas') {
+            fixedTotal += val;
+          } else {
+            cardOrOtherTotal += val;
+          }
+        }
+      }
+
+      const balance = income - expense;
+
+      document.getElementById('sumIncome').textContent = gbpFormatter.format(income);
+      document.getElementById('sumExpense').textContent = gbpFormatter.format(expense);
+      const balanceEl = document.getElementById('sumBalance');
+      balanceEl.textContent = gbpFormatter.format(balance);
+      balanceEl.className = `text-lg sm:text-xl font-extrabold tabular-nums mt-1 ${
+        balance >= 0 ? 'text-emerald-700' : 'text-rose-700'
+      }`;
+      document.getElementById('sumCard').textContent = gbpFormatter.format(cardTotal);
+
+      document.getElementById('catMoto').textContent = gbpFormatter.format(motoTotal);
+      document.getElementById('catFood').textContent = gbpFormatter.format(foodTotal);
+      document.getElementById('catFixed').textContent = gbpFormatter.format(fixedTotal);
+      document.getElementById('catCardOther').textContent = gbpFormatter.format(cardOrOtherTotal);
+
+      renderDonutChart([
+        { value: motoTotal, color: '#059669' },
+        { value: foodTotal, color: '#f59e0b' },
+        { value: fixedTotal, color: '#4f46e5' },
+        { value: cardOrOtherTotal, color: '#e11d48' }
+      ], expense);
+    }
+
+    function renderDonutChart(segments, totalExpense) {
+      const svg = document.getElementById('donutChart');
+      const centerText = document.getElementById('chartCenterText');
+      centerText.textContent = gbpFormatter.format(totalExpense);
+
+      const radius = 62;
+      const circumference = 2 * Math.PI * radius;
+
+      if (totalExpense <= 0) {
+        svg.innerHTML = `<circle cx="90" cy="90" r="${radius}" fill="none" stroke="#e2e8f0" stroke-width="24" />`;
+        return;
+      }
+
+      let offset = 0;
+      const circles = segments
+        .filter((s) => s.value > 0)
+        .map((s) => {
+          const length = (s.value / totalExpense) * circumference;
+          const circle = `<circle cx="90" cy="90" r="${radius}" fill="none" stroke="${s.color}" stroke-width="24"
+            stroke-dasharray="${length} ${circumference}" stroke-dashoffset="${-offset}" transform="rotate(-90 90 90)" />`;
+          offset += length;
+          return circle;
+        });
+
+      svg.innerHTML = circles.join('');
+    }
+
+    function renderEntriesList() {
+      const list = document.getElementById('entriesList');
+      const countEl = document.getElementById('entriesCount');
+      const monthEntries = getMonthEntries();
+
+      const filtered = monthEntries.filter((e) => {
+        if (activeFilter === 'Todos') return true;
+        if (activeFilter === 'Cartão de Crédito') {
+          return e.paymentMethod === 'Cartão de Crédito' || e.category === 'Cartão de Crédito';
+        }
+        return e.category === activeFilter;
+      });
+
+      countEl.textContent = `${filtered.length} ${filtered.length === 1 ? 'item' : 'itens'}`;
+
+      if (filtered.length === 0) {
+        list.innerHTML = `
+          <div class="bg-white rounded-2xl p-6 border border-dashed border-slate-300 text-center text-sm text-slate-500">
+            Nenhum lançamento encontrado para este filtro em <strong>${escapeHtml(selectedMonth)}</strong>.
+          </div>
+        `;
+        return;
+      }
+
+      list.innerHTML = filtered
+        .map((e) => {
+          const isIncome = e.type === 'income';
+          const isCard = e.paymentMethod === 'Cartão de Crédito';
+          const cardBadge = isCard
+            ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900">💳 ${escapeHtml(e.cardName || 'Cartão')}</span>`
+            : `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-700">${escapeHtml(e.paymentMethod || '')}</span>`;
+
+          return `
+            <article class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm flex items-start justify-between gap-3">
+              <div class="min-w-0 space-y-1">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-xs font-bold text-slate-500 tabular-nums">${escapeHtml(e.date)}</span>
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                    isIncome ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-900 text-white'
+                  }">${escapeHtml(e.category)}</span>
+                  ${!isIncome ? cardBadge : ''}
+                </div>
+                <p class="text-sm font-bold text-slate-900 break-words">${escapeHtml(e.description)}</p>
+              </div>
+              <div class="flex flex-col items-end gap-2 shrink-0">
+                <span class="text-sm sm:text-base font-extrabold tabular-nums ${
+                  isIncome ? 'text-emerald-700' : 'text-rose-700'
+                }">
+                  ${isIncome ? '+' : '−'}${gbpFormatter.format(Number(e.amount) || 0)}
+                </span>
+                <div class="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onclick="startEdit('${escapeHtml(e.id)}')"
+                    class="text-xs font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg"
+                  >
+                    Editar
+                  </button>
+                  <button
+                    type="button"
+                    onclick="deleteEntry('${escapeHtml(e.id)}')"
+                    class="text-xs font-semibold text-rose-700 hover:bg-rose-50 px-2.5 py-1 rounded-lg"
+                  >
+                    Excluir
+                  </button>
+                </div>
+              </div>
+            </article>
+          `;
+        })
+        .join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function setActiveType(type) {
+      activeType = type;
+      const buttons = document.querySelectorAll('.type-btn');
+      buttons.forEach((btn) => {
+        const isSelected = btn.dataset.type === type;
+        if (btn.dataset.type === 'expense') {
+          btn.className = isSelected
+            ? 'type-btn py-3 rounded-xl font-bold text-sm border-2 transition bg-rose-600 text-white border-rose-600'
+            : 'type-btn py-3 rounded-xl font-bold text-sm border-2 transition bg-white text-rose-700 border-rose-200';
+        } else {
+          btn.className = isSelected
+            ? 'type-btn py-3 rounded-xl font-bold text-sm border-2 transition bg-emerald-700 text-white border-emerald-700'
+            : 'type-btn py-3 rounded-xl font-bold text-sm border-2 transition bg-white text-emerald-700 border-emerald-200';
+        }
+      });
+
+      const categorySelect = document.getElementById('entryCategory');
+      if (type === 'income') {
+        categorySelect.value = 'Receita';
+      } else if (categorySelect.value === 'Receita') {
+        categorySelect.value = 'Moto';
+      }
+    }
+
+    function toggleCardNameField() {
+      const payment = document.getElementById('entryPayment').value;
+      const category = document.getElementById('entryCategory').value;
+      const wrapper = document.getElementById('cardNameWrapper');
+      if (payment === 'Cartão de Crédito' || category === 'Cartão de Crédito') {
+        wrapper.classList.remove('hidden');
+      } else {
+        wrapper.classList.add('hidden');
+      }
+    }
+
+    function resetForm() {
+      document.getElementById('editId').value = '';
+      document.getElementById('entryDate').value = getTodayISO();
+      document.getElementById('entryAmount').value = '';
+      document.getElementById('entryDesc').value = '';
+      document.getElementById('entryCardName').value = '';
+      document.getElementById('entryPayment').value = 'Dinheiro/Débito';
+      document.getElementById('formTitle').textContent = 'Novo Lançamento Rápido';
+      document.getElementById('submitBtn').textContent = 'Salvar Lançamento';
+      document.getElementById('cancelEditBtn').classList.add('hidden');
+      document.getElementById('formError').classList.add('hidden');
+      setActiveType('expense');
+      toggleCardNameField();
+    }
+
+    window.startEdit = function (id) {
+      const item = entries.find((e) => e.id === id);
+      if (!item) return;
+
+      document.getElementById('editId').value = item.id;
+      document.getElementById('entryDate').value = item.date;
+      document.getElementById('entryAmount').value = item.amount;
+      document.getElementById('entryDesc').value = item.description;
+      document.getElementById('entryCategory').value = item.category;
+      document.getElementById('entryPayment').value = item.paymentMethod || 'Dinheiro/Débito';
+      document.getElementById('entryCardName').value = item.cardName || '';
+
+      setActiveType(item.type);
+      toggleCardNameField();
+
+      document.getElementById('formTitle').textContent = 'Editar Lançamento';
+      document.getElementById('submitBtn').textContent = 'Atualizar Lançamento';
+      document.getElementById('cancelEditBtn').classList.remove('hidden');
+      document.getElementById('formSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    window.deleteEntry = function (id) {
+      entries = entries.filter((e) => e.id !== id);
+      saveEntries();
+      renderSummary();
+      renderEntriesList();
+      showToast('Lançamento excluído.');
+    };
+
+    function downloadFile(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      recordBackupTimestamp();
+    }
+
+    function exportJson() {
+      const payload = {
+        app: 'Controle Financeiro - Moto & Cartões',
+        currency: 'GBP',
+        exportedAt: new Date().toISOString(),
+        entries
+      };
+      downloadFile(
+        JSON.stringify(payload, null, 2),
+        `backup-controle-financeiro-${selectedMonth}.json`,
+        'application/json'
+      );
+      showToast('Backup JSON baixado. Envie para o Google Drive!');
+    }
+
+    function exportCsv() {
+      const header = ['Data', 'Tipo', 'Descricao', 'Categoria', 'Forma de Pagamento', 'Cartao', 'Valor (GBP)'];
+      const rows = entries.map((e) => [
+        e.date,
+        e.type === 'income' ? 'Receita' : 'Despesa',
+        `"${String(e.description || '').replace(/"/g, '""')}"`,
+        `"${String(e.category || '').replace(/"/g, '""')}"`,
+        `"${String(e.paymentMethod || '').replace(/"/g, '""')}"`,
+        `"${String(e.cardName || '').replace(/"/g, '""')}"`,
+        Number(e.amount || 0).toFixed(2)
+      ]);
+      const csv = [header.join(','), ...rows.map((r) => r.join(','))].join('\n');
+      downloadFile(csv, `controle-financeiro-${selectedMonth}.csv`, 'text/csv;charset=utf-8;');
+      showToast('CSV exportado para o Google Sheets!');
+    }
+
+    function copySummary() {
+      const monthEntries = getMonthEntries();
+      let income = 0;
+      let expense = 0;
+      let card = 0;
+      for (const e of monthEntries) {
+        const val = Number(e.amount) || 0;
+        if (e.type === 'income') income += val;
+        else {
+          expense += val;
+          if (e.paymentMethod === 'Cartão de Crédito' || e.category === 'Cartão de Crédito') {
+            card += val;
+          }
+        }
+      }
+      const text = [
+        `Controle Financeiro (${selectedMonth})`,
+        `Receitas: ${gbpFormatter.format(income)}`,
+        `Despesas: ${gbpFormatter.format(expense)}`,
+        `Cartão de Crédito: ${gbpFormatter.format(card)}`,
+        `Saldo: ${gbpFormatter.format(income - expense)}`
+      ].join('\n');
+
+      const temp = document.createElement('textarea');
+      temp.value = text;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
+      showToast('Resumo copiado!');
+    }
+
+    function init() {
+      loadEntries();
+
+      const monthInput = document.getElementById('monthSelector');
+      monthInput.value = selectedMonth;
+      monthInput.addEventListener('change', (e) => {
+        selectedMonth = e.target.value || getCurrentMonth();
+        renderSummary();
+        renderEntriesList();
+      });
+
+      document.getElementById('entryDate').value = getTodayISO();
+
+      document.querySelectorAll('.type-btn').forEach((btn) => {
+        btn.addEventListener('click', () => setActiveType(btn.dataset.type));
+      });
+
+      document.getElementById('entryPayment').addEventListener('change', toggleCardNameField);
+      document.getElementById('entryCategory').addEventListener('change', toggleCardNameField);
+      document.getElementById('cancelEditBtn').addEventListener('click', resetForm);
+
+      document.getElementById('entryForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById('formError');
+        const date = document.getElementById('entryDate').value;
+        const amount = parseFloat(document.getElementById('entryAmount').value);
+        const description = document.getElementById('entryDesc').value.trim();
+        const category = document.getElementById('entryCategory').value;
+        const paymentMethod = document.getElementById('entryPayment').value;
+        const cardName = document.getElementById('entryCardName').value.trim();
+        const editId = document.getElementById('editId').value;
+
+        if (!date || !description || isNaN(amount) || amount <= 0) {
+          errEl.textContent = 'Preencha data, descrição e um valor em £ maior que zero.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        errEl.classList.add('hidden');
+
+        const record = {
+          id: editId || `id-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          date,
+          type: activeType,
+          description,
+          category: activeType === 'income' ? 'Receita' : category,
+          paymentMethod: activeType === 'income' ? 'Dinheiro/Débito' : paymentMethod,
+          cardName: activeType === 'income' ? '' : cardName,
+          amount
+        };
+
+        if (editId) {
+          entries = entries.map((item) => (item.id === editId ? record : item));
+          showToast('Lançamento atualizado!');
+        } else {
+          entries.unshift(record);
+          showToast('Lançamento salvo!');
+        }
+
+        saveEntries();
+        selectedMonth = date.slice(0, 7);
+        monthInput.value = selectedMonth;
+        resetForm();
+        renderSummary();
+        renderEntriesList();
+      });
+
+      document.querySelectorAll('.filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeFilter = btn.dataset.filter;
+          document.querySelectorAll('.filter-btn').forEach((b) => {
+            b.className =
+              b.dataset.filter === activeFilter
+                ? 'filter-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white'
+                : 'filter-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200';
+          });
+          renderEntriesList();
+        });
+      });
+
+      // Backup & Modal
+      const modal = document.getElementById('backupModal');
+      document.getElementById('openBackupModalBtn').addEventListener('click', () => modal.classList.remove('hidden'));
+      document.getElementById('closeBackupModalBtn').addEventListener('click', () => modal.classList.add('hidden'));
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) modal.classList.add('hidden');
+      });
+
+      document.getElementById('exportJsonBtn').addEventListener('click', exportJson);
+      document.getElementById('modalExportJsonBtn').addEventListener('click', exportJson);
+      document.getElementById('exportCsvBtn').addEventListener('click', exportCsv);
+      document.getElementById('modalExportCsvBtn').addEventListener('click', exportCsv);
+      document.getElementById('copySummaryBtn').addEventListener('click', copySummary);
+
+      document.getElementById('importJsonInput').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || '{}'));
+            const imported = Array.isArray(parsed) ? parsed : parsed.entries;
+            if (!Array.isArray(imported)) {
+              showToast('Arquivo JSON inválido.');
+              return;
+            }
+            entries = imported;
+            saveEntries();
+            recordBackupTimestamp();
+            renderSummary();
+            renderEntriesList();
+            modal.classList.add('hidden');
+            showToast('Backup restaurado com sucesso!');
+          } catch {
+            showToast('Erro ao ler o arquivo JSON.');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('clearAllBtn').addEventListener('click', () => {
+        entries = [];
+        saveEntries();
+        renderSummary();
+        renderEntriesList();
+        modal.classList.add('hidden');
+        showToast('Dados locais limpos.');
+      });
+
+      renderBackupBanner();
+      renderSummary();
+      renderEntriesList();
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
