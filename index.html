@@ -91,7 +91,7 @@
       </div>
     </section>
 
-    <!-- Múltiplos Cartões + Saldo Inicial + Status no Mês -->
+    <!-- Múltiplos Cartões -->
     <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 class="text-sm font-extrabold text-slate-900">💳 Cartões de Crédito (Saldo Inicial &amp; Status no Mês)</h2>
@@ -104,7 +104,7 @@
       <div id="cardsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
     </section>
 
-    <!-- Gráfico por categoria (sem duplicar cartão) -->
+    <!-- Gráfico por categoria -->
     <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
       <div class="flex items-center justify-between">
         <h2 class="text-sm font-bold text-slate-800">Resumo por Categoria (Mês)</h2>
@@ -127,11 +127,13 @@
     </section>
 
     <!-- Formulário -->
-    <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+    <section id="formSection" class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
       <div class="flex items-center justify-between mb-3">
-        <h2 class="text-sm sm:text-base font-extrabold text-slate-900">Novo Lançamento Rápido</h2>
+        <h2 id="formTitle" class="text-sm sm:text-base font-extrabold text-slate-900">Novo Lançamento Rápido</h2>
+        <button type="button" id="cancelEditBtn" class="hidden text-xs font-bold text-rose-600 hover:underline px-2 py-1">Descartar edição</button>
       </div>
       <form id="entryForm" class="space-y-3" novalidate>
+        <input type="hidden" id="editId" />
         <div class="grid grid-cols-3 gap-2">
           <button type="button" data-type="expense" class="type-btn py-2.5 rounded-xl font-bold text-xs sm:text-sm border-2 bg-rose-600 text-white border-rose-600">− Despesa</button>
           <button type="button" data-type="income" class="type-btn py-2.5 rounded-xl font-bold text-xs sm:text-sm border-2 bg-white text-emerald-700 border-emerald-200">+ Receita</button>
@@ -167,7 +169,6 @@
           </select>
         </div>
 
-        <!-- Checkbox Tributável (Tax) -->
         <div id="taxableIncomeWrapper" class="hidden rounded-xl border border-emerald-200 bg-emerald-50/60 p-3">
           <label class="inline-flex items-center gap-2 text-xs font-bold text-emerald-950 cursor-pointer">
             <input type="checkbox" id="entryTaxable" checked class="w-4 h-4 rounded border-emerald-400 text-emerald-700" />
@@ -212,7 +213,10 @@
         </div>
 
         <p id="formError" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
-        <button type="submit" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm py-3.5 rounded-xl">Salvar Lançamento</button>
+        <div class="flex gap-2">
+          <button type="submit" id="submitBtn" class="flex-1 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm py-3.5 rounded-xl">Salvar Lançamento</button>
+          <button type="button" id="discardBtn" class="hidden bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-sm px-4 py-3.5 rounded-xl">Descartar</button>
+        </div>
       </form>
     </section>
 
@@ -275,7 +279,10 @@
     let currentType = 'expense';
     let currentFilter = 'Todos';
 
-    const fmt = v => '£' + Number(v || 0).toFixed(2);
+    const fmt = v => {
+      const n = Number(v || 0);
+      return (n < 0 ? '-' : '') + '£' + Math.abs(n).toFixed(2);
+    };
     const toast = msg => {
       const el = document.getElementById('toast');
       document.getElementById('toastMsg').textContent = msg;
@@ -361,6 +368,84 @@
       sel.innerHTML = cards.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
       if (prev && cards.some(c => c.id === prev)) sel.value = prev;
     }
+
+    function setEditMode(editing) {
+      document.getElementById('formTitle').textContent = editing ? 'Editar Lançamento' : 'Novo Lançamento Rápido';
+      document.getElementById('submitBtn').textContent = editing ? 'Salvar Alterações' : 'Salvar Lançamento';
+      document.getElementById('cancelEditBtn').classList.toggle('hidden', !editing);
+      document.getElementById('discardBtn').classList.toggle('hidden', !editing);
+    }
+
+    function resetForm() {
+      const now = new Date();
+      document.getElementById('editId').value = '';
+      document.getElementById('entryDate').value = now.toISOString().slice(0, 10);
+      document.getElementById('entryAmount').value = '';
+      document.getElementById('entryDesc').value = '';
+      document.getElementById('entryCategory').value = 'Moto';
+      document.getElementById('entryPayment').value = 'Dinheiro/Débito';
+      document.getElementById('entryTaxable').checked = true;
+      document.getElementById('entryDeductible').checked = true;
+      document.getElementById('entryBusinessPercent').value = 100;
+      document.getElementById('formError').classList.add('hidden');
+      setEditMode(false);
+      setType('expense');
+    }
+
+    window.startEdit = id => {
+      const entry = loadEntries().find(e => e.id === id);
+      if (!entry) return;
+      const cards = loadCards();
+      populateCardSelect(cards);
+
+      document.getElementById('editId').value = entry.id;
+      setType(entry.type || 'expense');
+      document.getElementById('entryDate').value = entry.date || '';
+      document.getElementById('entryAmount').value = entry.amount ?? '';
+
+      const desc = entry.description || entry.desc || '';
+      if (entry.type === 'income') {
+        const sel = document.getElementById('entryIncomeSource');
+        const hasOpt = Array.from(sel.options).some(o => o.value === desc);
+        if (!hasOpt && desc) {
+          const opt = document.createElement('option');
+          opt.value = desc;
+          opt.textContent = desc;
+          sel.appendChild(opt);
+        }
+        sel.value = desc || 'Deliveroo';
+        document.getElementById('entryTaxable').checked = entry.taxable !== false;
+      } else {
+        document.getElementById('entryDesc').value = desc;
+      }
+
+      document.getElementById('entryCategory').value = entry.category || 'Moto';
+      document.getElementById('entryPayment').value = entry.paymentMethod || entry.payment || 'Dinheiro/Débito';
+      toggleCardField();
+
+      const cardId = resolveCardId(entry, cards);
+      if (cardId) document.getElementById('entryCardId').value = cardId;
+
+      document.getElementById('entryDeductible').checked = Boolean(entry.deductible);
+      document.getElementById('entryBusinessPercent').value = entry.businessPercent ?? (entry.deductible ? 100 : 0);
+
+      setEditMode(true);
+      document.getElementById('formSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    window.editCardOpening = id => {
+      const cards = loadCards();
+      const card = cards.find(c => c.id === id);
+      if (!card) return;
+      const val = prompt(`Saldo inicial de ${card.name} (£):`, String(card.openingBalance || 0));
+      if (val === null) return;
+      const num = Number(String(val).replace(',', '.'));
+      if (!Number.isFinite(num)) { toast('Valor inválido.'); return; }
+      card.openingBalance = num;
+      saveCards(cards);
+      toast('Saldo inicial atualizado!');
+      render();
+    };
 
     function getTaxYearRange(monthStr) {
       const [y, m] = monthStr.split('-').map(Number);
@@ -461,9 +546,12 @@
         else if (paidMonth > 0) badge = '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">Parcial no mês</span>';
         return `
           <div class="border border-slate-200 rounded-xl p-3 bg-slate-50">
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-2">
               <strong class="text-sm">${c.name}</strong>
-              ${badge}
+              <div class="flex items-center gap-1.5">
+                ${badge}
+                <button type="button" onclick="editCardOpening('${c.id}')" class="text-[11px] font-bold text-slate-600 hover:text-slate-900 underline">Inicial</button>
+              </div>
             </div>
             <div class="text-lg font-extrabold tabular-nums mt-1">${fmt(debt)}</div>
             <div class="text-[11px] text-slate-500">Pago no mês: ${fmt(paidMonth)} • Inicial: ${fmt(c.openingBalance)}</div>
@@ -502,8 +590,9 @@
             </div>
             <div class="flex items-center gap-2 shrink-0">
               <span class="font-extrabold tabular-nums text-sm ${isInc ? 'text-emerald-700' : isPay ? 'text-amber-700' : 'text-rose-700'}">
-                ${isInc ? '+' : '-'}${fmt(e.amount)}
+                ${isInc ? '+' : '-'}${fmt(Math.abs(Number(e.amount || 0)))}
               </span>
+              <button type="button" onclick="startEdit('${e.id}')" class="text-xs font-bold text-slate-700 px-2 py-1 rounded-lg hover:bg-slate-100">Editar</button>
               <button type="button" onclick="deleteEntry('${e.id}')" class="text-xs font-bold text-rose-600 px-2 py-1 rounded-lg hover:bg-rose-50">✕</button>
             </div>
           </div>
@@ -531,6 +620,8 @@
       localStorage.setItem(TAX_KEY, e.target.value);
       render();
     });
+    document.getElementById('cancelEditBtn').addEventListener('click', () => { resetForm(); toast('Edição descartada.'); });
+    document.getElementById('discardBtn').addEventListener('click', () => { resetForm(); toast('Edição descartada.'); });
 
     document.querySelectorAll('.filter-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -545,6 +636,7 @@
 
     document.getElementById('entryForm').addEventListener('submit', e => {
       e.preventDefault();
+      const editId = document.getElementById('editId').value;
       const date = document.getElementById('entryDate').value;
       const amount = Number(document.getElementById('entryAmount').value);
       const description = currentType === 'income'
@@ -562,9 +654,8 @@
       const cardId = (currentType === 'card_payment' || paymentMethod === 'Cartão de Crédito') ? document.getElementById('entryCardId').value : null;
       const cardName = cards.find(c => c.id === cardId)?.name || '';
 
-      const entries = loadEntries();
-      entries.push({
-        id: 'id-' + Date.now(),
+      const payload = {
+        id: editId || ('id-' + Date.now()),
         type: currentType,
         date,
         description,
@@ -576,15 +667,25 @@
         taxable: currentType === 'income' ? document.getElementById('entryTaxable').checked : false,
         deductible: currentType === 'expense' ? document.getElementById('entryDeductible').checked : false,
         businessPercent: Number(document.getElementById('entryBusinessPercent').value || 100)
-      });
+      };
+
+      const entries = loadEntries();
+      if (editId) {
+        const idx = entries.findIndex(item => item.id === editId);
+        if (idx !== -1) entries[idx] = payload;
+        else entries.push(payload);
+        toast('Lançamento atualizado!');
+      } else {
+        entries.push(payload);
+        toast('Lançamento salvo!');
+      }
       saveEntries(entries);
-      document.getElementById('entryAmount').value = '';
-      document.getElementById('entryDesc').value = '';
-      toast('Lançamento salvo!');
+      resetForm();
       render();
     });
 
     window.deleteEntry = id => {
+      if (document.getElementById('editId').value === id) resetForm();
       saveEntries(loadEntries().filter(e => e.id !== id));
       toast('Lançamento excluído.');
       render();
@@ -669,6 +770,7 @@
     document.getElementById('clearAllBtn').addEventListener('click', () => {
       if (confirm('Apagar todos os dados locais? Faça backup antes!')) {
         localStorage.removeItem(STORAGE_KEY);
+        resetForm();
         toast('Dados apagados.');
         render();
       }
