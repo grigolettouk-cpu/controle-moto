@@ -3,14 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FinanRider</title>
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="FinanRider" />
-  <meta name="theme-color" content="#065f46" />
-  <link rel="manifest" href="manifest.json" />
-  <link rel="apple-touch-icon" href="icon-180.png" />
-  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <title>Controle Financeiro - Moto &amp; Cartões</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -24,52 +17,45 @@
 <body class="bg-slate-100 text-slate-900 min-h-screen pb-28">
   <header class="sticky top-0 z-30 bg-emerald-800 text-white shadow-md">
     <div class="max-w-3xl mx-auto px-4 py-3.5 flex items-center justify-between gap-2.5">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <img src="icon-192.png" alt="FinanRider" onerror="this.style.display='none'" class="w-9 h-9 rounded-xl object-cover shrink-0" />
-        <div class="min-w-0">
-          <h1 data-i18n="appTitle" class="text-base sm:text-lg font-extrabold tracking-tight truncate">FinanRider</h1>
-          <p data-i18n="appSub" class="text-xs text-emerald-100 truncate">Moeda: Libras esterlinas (£) • Uso diário</p>
-        </div>
+      <div class="min-w-0">
+        <h1 class="text-base sm:text-lg font-extrabold tracking-tight truncate">Controle Financeiro - Moto &amp; Cartões</h1>
+        <p class="text-xs text-emerald-100 truncate">Moeda: Libras esterlinas (£) • Uso diário</p>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
-        <div class="flex items-center gap-0.5 bg-emerald-900/80 border border-emerald-500/40 rounded-xl p-0.5" role="group" aria-label="Language">
-          <button type="button" data-lang="pt" class="lang-btn px-2 py-1.5 rounded-lg text-sm leading-none transition">🇧🇷</button>
-          <button type="button" data-lang="en" class="lang-btn px-2 py-1.5 rounded-lg text-sm leading-none transition">🇬🇧</button>
-        </div>
         <input type="month" id="monthSelector" class="bg-emerald-900/80 border border-emerald-500/40 text-white text-xs sm:text-sm font-semibold rounded-xl px-2 py-2" />
       </div>
     </div>
   </header>
 
   <main class="max-w-3xl mx-auto px-4 pt-4 space-y-4">
-    <!-- Banner de backup -->
-    <section id="backupBanner" class="rounded-2xl border p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 shadow-sm bg-white border-slate-200">
+    <!-- Banner Backup -->
+    <section class="rounded-2xl border p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 shadow-sm bg-white border-slate-200">
       <div class="flex items-start gap-2.5">
         <span class="text-lg leading-none mt-0.5">☁️</span>
         <div class="text-xs sm:text-sm">
-          <p id="backupTitle" class="font-bold">Backup local ativo</p>
-          <p id="backupSubtitle" class="text-slate-600">Salvo no navegador; exporte JSON ou Excel para o Google Drive.</p>
+          <p class="font-bold">Backup local ativo</p>
+          <p class="text-slate-600">Salvo no navegador; exporte JSON ou Excel para o Google Drive.</p>
         </div>
       </div>
       <button type="button" id="openBackupModalBtn" class="shrink-0 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-3.5 py-2.5 rounded-xl">Backup Drive</button>
     </section>
 
-    <!-- KPIs -->
+    <!-- Resumo -->
     <section class="grid grid-cols-2 sm:grid-cols-4 gap-3">
       <div class="bg-white rounded-2xl p-3.5 border border-emerald-200 shadow-sm">
-        <p data-i18n="income" class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Receitas</p>
+        <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Receitas</p>
         <p id="sumIncome" class="text-lg sm:text-xl font-extrabold text-emerald-800 tabular-nums mt-1">£0.00</p>
       </div>
       <div class="bg-white rounded-2xl p-3.5 border border-rose-200 shadow-sm">
-        <p data-i18n="expense" class="text-[11px] font-bold uppercase tracking-wider text-rose-700">Despesas</p>
+        <p class="text-[11px] font-bold uppercase tracking-wider text-rose-700">Despesas</p>
         <p id="sumExpense" class="text-lg sm:text-xl font-extrabold text-rose-700 tabular-nums mt-1">£0.00</p>
       </div>
       <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm">
-        <p data-i18n="balance" class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Saldo</p>
+        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Saldo</p>
         <p id="sumBalance" class="text-lg sm:text-xl font-extrabold text-slate-900 tabular-nums mt-1">£0.00</p>
       </div>
       <div class="bg-amber-50 rounded-2xl p-3.5 border-2 border-amber-400 shadow-sm">
-        <p data-i18n="card" class="text-[11px] font-bold uppercase tracking-wider text-amber-800">Cartão Crédito</p>
+        <p class="text-[11px] font-bold uppercase tracking-wider text-amber-800">Dívida Cartões</p>
         <p id="sumCard" class="text-lg sm:text-xl font-extrabold text-amber-900 tabular-nums mt-1">£0.00</p>
       </div>
     </section>
@@ -78,7 +64,7 @@
     <section class="bg-emerald-950 text-white rounded-2xl p-4 shadow-sm space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 data-i18n="cofreTitle" class="text-sm font-extrabold">🏦 Cofre Self Assessment (Estimativa)</h2>
+          <h2 class="text-sm font-extrabold">🏦 Cofre Self Assessment (Estimativa)</h2>
           <p id="taxYearLabel" class="text-[11px] text-emerald-200">Ano Fiscal UK (6 abr – 5 abr)</p>
         </div>
         <div class="flex items-center gap-2 bg-emerald-900/90 border border-emerald-700 rounded-xl px-2.5 py-1.5">
@@ -95,7 +81,7 @@
         <div class="bg-amber-400/20 rounded-xl p-3 border border-amber-400/50">
           <p class="text-[10px] font-bold uppercase text-amber-300">Cofre Sugerido (Mês)</p>
           <p id="taxMonthCofre" class="text-base font-extrabold text-amber-300 tabular-nums mt-0.5">£0.00</p>
-          <p class="text-[10px] text-amber-100/80 mt-0.5">Exclui receitas não tributáveis</p>
+          <p class="text-[10px] text-amber-100/80 mt-0.5">Apenas receitas tributáveis</p>
         </div>
         <div class="col-span-2 sm:col-span-1 bg-emerald-900/70 rounded-xl p-3 border border-emerald-800">
           <p class="text-[10px] font-bold uppercase text-emerald-300">Acumulado Tax Year</p>
@@ -105,12 +91,12 @@
       </div>
     </section>
 
-    <!-- Múltiplos Cartões + Status no Mês -->
+    <!-- Múltiplos Cartões + Saldo Inicial + Status no Mês -->
     <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-sm font-extrabold text-slate-900">💳 Cartões de Crédito (Saldo &amp; Status no Mês)</h2>
+        <h2 class="text-sm font-extrabold text-slate-900">💳 Cartões de Crédito (Saldo Inicial &amp; Status no Mês)</h2>
         <div class="flex flex-wrap gap-1.5">
-          <input type="text" id="newCardName" placeholder="Ex.: Monzo, Amex" class="rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs" />
+          <input type="text" id="newCardName" placeholder="Ex.: Capital One, Amex, Klarna" class="rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs" />
           <input type="number" step="0.01" id="newCardOpening" placeholder="Saldo inicial £" class="w-28 rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs tabular-nums" />
           <button type="button" id="addCardBtn" class="bg-slate-900 text-white text-xs font-bold px-3 py-1.5 rounded-xl">+ Cartão</button>
         </div>
@@ -118,7 +104,7 @@
       <div id="cardsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
     </section>
 
-    <!-- Gráfico SVG -->
+    <!-- Gráfico por categoria (sem duplicar cartão) -->
     <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
       <div class="flex items-center justify-between">
         <h2 class="text-sm font-bold text-slate-800">Resumo por Categoria (Mês)</h2>
@@ -143,11 +129,9 @@
     <!-- Formulário -->
     <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
       <div class="flex items-center justify-between mb-3">
-        <h2 id="formTitle" class="text-sm sm:text-base font-extrabold text-slate-900">Novo Lançamento Rápido</h2>
-        <button type="button" id="cancelEditBtn" class="hidden text-xs font-semibold text-rose-600">Cancelar edição</button>
+        <h2 class="text-sm sm:text-base font-extrabold text-slate-900">Novo Lançamento Rápido</h2>
       </div>
       <form id="entryForm" class="space-y-3" novalidate>
-        <input type="hidden" id="editId" />
         <div class="grid grid-cols-3 gap-2">
           <button type="button" data-type="expense" class="type-btn py-2.5 rounded-xl font-bold text-xs sm:text-sm border-2 bg-rose-600 text-white border-rose-600">− Despesa</button>
           <button type="button" data-type="income" class="type-btn py-2.5 rounded-xl font-bold text-xs sm:text-sm border-2 bg-white text-emerald-700 border-emerald-200">+ Receita</button>
@@ -177,17 +161,17 @@
             <option value="Uber Eats">Uber Eats</option>
             <option value="Just Eat">Just Eat</option>
             <option value="Universal Credit">Universal Credit</option>
-            <option value="Doação / Família">Doação / Família</option>
+            <option value="Presente / Doação">Presente / Doação</option>
             <option value="Cleaner / Limpeza">Cleaner / Limpeza</option>
             <option value="Outro serviço">Outro serviço</option>
           </select>
         </div>
 
-        <!-- Checkbox Tributável (Tax) para Receitas -->
+        <!-- Checkbox Tributável (Tax) -->
         <div id="taxableIncomeWrapper" class="hidden rounded-xl border border-emerald-200 bg-emerald-50/60 p-3">
           <label class="inline-flex items-center gap-2 text-xs font-bold text-emerald-950 cursor-pointer">
             <input type="checkbox" id="entryTaxable" checked class="w-4 h-4 rounded border-emerald-400 text-emerald-700" />
-            <span>Tributável para o Tax (desmarque para Universal Credit, presentes ou doações)</span>
+            <span>Tributável (Tax) — desmarque para Universal Credit, presentes ou doações</span>
           </label>
         </div>
 
@@ -228,7 +212,7 @@
         </div>
 
         <p id="formError" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
-        <button type="submit" id="submitBtn" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm py-3.5 rounded-xl">Salvar Lançamento</button>
+        <button type="submit" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm py-3.5 rounded-xl">Salvar Lançamento</button>
       </form>
     </section>
 
@@ -249,7 +233,6 @@
     <section id="entriesList" class="space-y-2.5"></section>
   </main>
 
-  <!-- Barra inferior -->
   <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 px-3 py-2.5">
     <div class="max-w-3xl mx-auto grid grid-cols-3 gap-2">
       <button type="button" id="exportJsonBtn" class="bg-slate-900 text-white text-xs font-bold py-2.5 px-2 rounded-xl">Backup JSON</button>
@@ -258,7 +241,6 @@
     </div>
   </nav>
 
-  <!-- Modal Backup -->
   <div id="backupModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-lg rounded-3xl p-5 shadow-2xl space-y-4">
       <div class="flex items-center justify-between">
@@ -287,13 +269,11 @@
 
   <script>
     const STORAGE_KEY = 'cf_moto_cartoes_entries_v1';
-    const CARDS_KEY = 'finanrider_cards_v1';
-    const TAX_SETTINGS_KEY = 'cf_moto_cartoes_tax_settings_v1';
-    const LANG_KEY = 'cf_moto_cartoes_lang_v1';
+    const CARDS_KEY = 'cf_moto_cartoes_cards_v1';
+    const TAX_KEY = 'cf_moto_cartoes_tax_settings_v1';
 
     let currentType = 'expense';
     let currentFilter = 'Todos';
-    let currentLang = localStorage.getItem(LANG_KEY) || 'pt';
 
     const fmt = v => '£' + Number(v || 0).toFixed(2);
     const toast = msg => {
@@ -304,34 +284,46 @@
       toast._t = setTimeout(() => el.classList.add('hidden'), 2400);
     };
 
-    function loadEntries() {
+    const loadEntries = () => {
       try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { return []; }
-    }
-    function saveEntries(list) { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); }
+    };
+    const saveEntries = list => localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
 
-    function loadCards() {
+    const loadCards = () => {
       try {
         const raw = JSON.parse(localStorage.getItem(CARDS_KEY) || 'null');
         if (Array.isArray(raw) && raw.length) return raw;
       } catch {}
-      const def = [{ id: 'card_main', name: 'Cartão Principal', openingBalance: 0 }];
+      const def = [
+        { id: 'card_capital_one', name: 'Capital One', openingBalance: 0 },
+        { id: 'card_amex', name: 'Amex', openingBalance: 0 },
+        { id: 'card_klarna', name: 'Klarna', openingBalance: 0 }
+      ];
       localStorage.setItem(CARDS_KEY, JSON.stringify(def));
       return def;
-    }
-    function saveCards(list) { localStorage.setItem(CARDS_KEY, JSON.stringify(list)); }
+    };
+    const saveCards = list => localStorage.setItem(CARDS_KEY, JSON.stringify(list));
 
-    function loadTaxPct() {
-      const n = Number(localStorage.getItem(TAX_SETTINGS_KEY));
+    const loadTaxPct = () => {
+      const n = Number(localStorage.getItem(TAX_KEY));
       return Number.isFinite(n) ? n : 20;
+    };
+
+    function resolveCardId(entry, cards) {
+      if (entry.cardId && cards.some(c => c.id === entry.cardId)) return entry.cardId;
+      const name = (entry.cardName || '').trim().toLowerCase();
+      if (!name) return null;
+      const found = cards.find(c => c.name.trim().toLowerCase() === name);
+      return found ? found.id : null;
     }
 
-    function calcCardDebt(cardId, entries) {
-      const cards = loadCards();
+    function calcCardDebt(cardId, entries, cards) {
       const card = cards.find(c => c.id === cardId);
       let debt = Number(card?.openingBalance || 0);
       for (const e of entries) {
-        if (e.cardId !== cardId) continue;
-        if (e.type === 'expense' && e.payment === 'Cartão de Crédito') debt += Number(e.amount || 0);
+        if (resolveCardId(e, cards) !== cardId) continue;
+        const pay = e.paymentMethod || e.payment || '';
+        if (e.type === 'expense' && pay === 'Cartão de Crédito') debt += Number(e.amount || 0);
         if (e.type === 'card_payment') debt -= Number(e.amount || 0);
       }
       return Math.max(0, debt);
@@ -363,8 +355,7 @@
       document.getElementById('cardSelectWrapper').classList.toggle('hidden', !show);
     }
 
-    function populateCardSelect() {
-      const cards = loadCards();
+    function populateCardSelect(cards) {
       const sel = document.getElementById('entryCardId');
       const prev = sel.value;
       sel.innerHTML = cards.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
@@ -394,13 +385,13 @@
     }
 
     function render() {
-      populateCardSelect();
+      const cards = loadCards();
+      populateCardSelect(cards);
       const month = document.getElementById('monthSelector').value;
       const entries = loadEntries();
-      const cards = loadCards();
       const taxPct = loadTaxPct();
 
-      const monthEntries = entries.filter(e => e.date.startsWith(month));
+      const monthEntries = entries.filter(e => String(e.date || '').startsWith(month));
       let incomeAll = 0, taxableIncome = 0, expenseAll = 0, cardPaymentsMonth = 0, deductibleMonth = 0;
       const cats = { Moto: 0, Alimentação: 0, 'Despesas Fixas': 0, Outros: 0 };
 
@@ -419,17 +410,16 @@
         }
       }
 
-      const totalCardDebt = cards.reduce((s, c) => s + calcCardDebt(c.id, entries), 0);
+      const totalCardDebt = cards.reduce((s, c) => s + calcCardDebt(c.id, entries, cards), 0);
       const balance = incomeAll - expenseAll - cardPaymentsMonth;
       const monthProfit = Math.max(0, taxableIncome - deductibleMonth);
       const monthCofre = monthProfit * (taxPct / 100);
 
-      // Tax year
       const ty = getTaxYearRange(month);
       document.getElementById('taxYearLabel').textContent = ty.label;
       let tyIncome = 0, tyDed = 0;
       for (const e of entries) {
-        const ym = e.date.slice(0, 7);
+        const ym = String(e.date || '').slice(0, 7);
         if (ym >= ty.start && ym <= ty.end) {
           if (e.type === 'income' && e.taxable !== false) tyIncome += Number(e.amount || 0);
           if (e.type === 'expense' && e.deductible) tyDed += Number(e.amount || 0) * (Number(e.businessPercent || 100) / 100);
@@ -460,10 +450,11 @@
         { val: cats.Outros, color: '#64748b' }
       ]);
 
-      // Cards UI
       document.getElementById('cardsGrid').innerHTML = cards.map(c => {
-        const debt = calcCardDebt(c.id, entries);
-        const paidMonth = monthEntries.filter(e => e.type === 'card_payment' && e.cardId === c.id).reduce((s, e) => s + Number(e.amount || 0), 0);
+        const debt = calcCardDebt(c.id, entries, cards);
+        const paidMonth = monthEntries
+          .filter(e => e.type === 'card_payment' && resolveCardId(e, cards) === c.id)
+          .reduce((s, e) => s + Number(e.amount || 0), 0);
         let badge = '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800">Em aberto</span>';
         if (debt === 0 && paidMonth > 0) badge = '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Pago no mês</span>';
         else if (debt === 0) badge = '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Quitado</span>';
@@ -480,10 +471,10 @@
         `;
       }).join('');
 
-      // Lista
       const filtered = monthEntries.filter(e => {
         if (currentFilter === 'Todos') return true;
-        if (currentFilter === 'Cartão de Crédito') return e.payment === 'Cartão de Crédito' || e.type === 'card_payment';
+        const pay = e.paymentMethod || e.payment || '';
+        if (currentFilter === 'Cartão de Crédito') return pay === 'Cartão de Crédito' || e.type === 'card_payment';
         return e.category === currentFilter;
       });
       document.getElementById('entriesCount').textContent = `${filtered.length} ${filtered.length === 1 ? 'item' : 'itens'}`;
@@ -491,7 +482,9 @@
       document.getElementById('entriesList').innerHTML = filtered.slice().reverse().map(e => {
         const isInc = e.type === 'income';
         const isPay = e.type === 'card_payment';
-        const cardName = cards.find(c => c.id === e.cardId)?.name || '';
+        const desc = e.description || e.desc || '';
+        const cardId = resolveCardId(e, cards);
+        const cardName = cards.find(c => c.id === cardId)?.name || e.cardName || '';
         const taxBadge = isInc
           ? (e.taxable !== false
               ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Tax</span>'
@@ -501,11 +494,11 @@
           <div class="bg-white rounded-2xl p-3.5 border border-slate-200 flex items-center justify-between gap-3">
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-1.5">
-                <strong class="text-sm truncate">${e.desc}</strong>
+                <strong class="text-sm truncate">${desc}</strong>
                 ${taxBadge}
                 ${isPay ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900">Abate Fatura</span>' : ''}
               </div>
-              <p class="text-xs text-slate-500">${e.date} • ${cardName || e.payment || e.category}</p>
+              <p class="text-xs text-slate-500">${e.date} • ${cardName || e.paymentMethod || e.payment || e.category}</p>
             </div>
             <div class="flex items-center gap-2 shrink-0">
               <span class="font-extrabold tabular-nums text-sm ${isInc ? 'text-emerald-700' : isPay ? 'text-amber-700' : 'text-rose-700'}">
@@ -535,7 +528,7 @@
     document.getElementById('entryPayment').addEventListener('change', toggleCardField);
     document.getElementById('monthSelector').addEventListener('change', render);
     document.getElementById('taxPercentInput').addEventListener('change', e => {
-      localStorage.setItem(TAX_SETTINGS_KEY, e.target.value);
+      localStorage.setItem(TAX_KEY, e.target.value);
       render();
     });
 
@@ -554,26 +547,32 @@
       e.preventDefault();
       const date = document.getElementById('entryDate').value;
       const amount = Number(document.getElementById('entryAmount').value);
-      const desc = currentType === 'income'
+      const description = currentType === 'income'
         ? document.getElementById('entryIncomeSource').value
         : document.getElementById('entryDesc').value.trim();
       const err = document.getElementById('formError');
-      if (!date || !amount || amount <= 0 || !desc) {
+      if (!date || !amount || amount <= 0 || !description) {
         err.textContent = 'Preencha data, valor maior que zero e descrição.';
         err.classList.remove('hidden');
         return;
       }
       err.classList.add('hidden');
+      const cards = loadCards();
+      const paymentMethod = currentType === 'card_payment' ? 'Cartão de Crédito' : document.getElementById('entryPayment').value;
+      const cardId = (currentType === 'card_payment' || paymentMethod === 'Cartão de Crédito') ? document.getElementById('entryCardId').value : null;
+      const cardName = cards.find(c => c.id === cardId)?.name || '';
+
       const entries = loadEntries();
       entries.push({
-        id: 'e_' + Date.now(),
+        id: 'id-' + Date.now(),
         type: currentType,
         date,
-        desc,
+        description,
         amount,
         category: currentType === 'income' ? 'Receita' : currentType === 'card_payment' ? 'Cartão de Crédito' : document.getElementById('entryCategory').value,
-        payment: currentType === 'card_payment' ? 'Cartão de Crédito' : document.getElementById('entryPayment').value,
-        cardId: (currentType === 'card_payment' || document.getElementById('entryPayment').value === 'Cartão de Crédito') ? document.getElementById('entryCardId').value : null,
+        paymentMethod,
+        cardId,
+        cardName,
         taxable: currentType === 'income' ? document.getElementById('entryTaxable').checked : false,
         deductible: currentType === 'expense' ? document.getElementById('entryDeductible').checked : false,
         businessPercent: Number(document.getElementById('entryBusinessPercent').value || 100)
@@ -591,26 +590,31 @@
       render();
     };
 
-    // Exportações
     function downloadBlob(blob, name) {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = name;
       a.click();
     }
-    const exportJson = () => { downloadBlob(new Blob([JSON.stringify({ entries: loadEntries(), cards: loadCards() }, null, 2)], { type: 'application/json' }), 'finanrider-backup.json'); toast('Backup JSON baixado!'); };
+    const exportJson = () => {
+      downloadBlob(
+        new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), taxReservePercent: loadTaxPct(), entries: loadEntries(), cards: loadCards() }, null, 2)], { type: 'application/json' }),
+        `backup-controle-financeiro-${new Date().toISOString().slice(0, 10)}.json`
+      );
+      toast('Backup JSON baixado!');
+    };
     const exportCsv = () => {
       const rows = loadEntries();
-      const hdr = ['id','date','type','desc','amount','category','payment','cardId','taxable','deductible'];
+      const hdr = ['id','date','type','description','amount','category','paymentMethod','cardName','taxable','deductible'];
       const csv = [hdr.join(','), ...rows.map(r => hdr.map(k => JSON.stringify(r[k] ?? '')).join(','))].join('\n');
-      downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), 'finanrider.csv');
+      downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), 'controle-financeiro.csv');
       toast('CSV baixado!');
     };
     const exportExcel = () => {
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(loadEntries()), 'Lancamentos');
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(loadCards()), 'Cartoes');
-      XLSX.writeFile(wb, 'finanrider.xlsx');
+      XLSX.writeFile(wb, 'controle-financeiro.xlsx');
       toast('Excel (.xlsx) baixado!');
     };
 
@@ -621,7 +625,7 @@
     document.getElementById('modalExportCsvBtn').addEventListener('click', exportCsv);
 
     document.getElementById('copySummaryBtn').addEventListener('click', () => {
-      const txt = `FinanRider (${document.getElementById('monthSelector').value}) — Receitas: ${document.getElementById('sumIncome').textContent} | Despesas: ${document.getElementById('sumExpense').textContent} | Saldo: ${document.getElementById('sumBalance').textContent} | Cartões: ${document.getElementById('sumCard').textContent}`;
+      const txt = `Mês ${document.getElementById('monthSelector').value} — Receitas: ${document.getElementById('sumIncome').textContent} | Despesas: ${document.getElementById('sumExpense').textContent} | Saldo: ${document.getElementById('sumBalance').textContent} | Cartões: ${document.getElementById('sumCard').textContent}`;
       navigator.clipboard?.writeText(txt);
       toast('Resumo copiado!');
     });
@@ -637,8 +641,23 @@
       r.onload = () => {
         try {
           const data = JSON.parse(r.result);
-          if (Array.isArray(data.entries)) saveEntries(data.entries);
-          if (Array.isArray(data.cards)) saveCards(data.cards);
+          const entries = Array.isArray(data.entries) ? data.entries : (Array.isArray(data) ? data : null);
+          if (entries) saveEntries(entries);
+          if (Array.isArray(data.cards) && data.cards.length) {
+            saveCards(data.cards);
+          } else if (entries) {
+            const existing = loadCards();
+            const names = new Set(existing.map(c => c.name.toLowerCase()));
+            for (const item of entries) {
+              const cn = (item.cardName || '').trim();
+              if (cn && !names.has(cn.toLowerCase())) {
+                names.add(cn.toLowerCase());
+                existing.push({ id: 'card_' + cn.toLowerCase().replace(/\W+/g, '_'), name: cn, openingBalance: 0 });
+              }
+            }
+            saveCards(existing);
+          }
+          if (typeof data.taxReservePercent === 'number') localStorage.setItem(TAX_KEY, String(data.taxReservePercent));
           toast('Backup restaurado!');
           modal.classList.add('hidden');
           render();
