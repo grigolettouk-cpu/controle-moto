@@ -104,7 +104,7 @@
       <div id="cardsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
     </section>
 
-    <!-- Gráfico por categoria -->
+    <!-- Gráfico por categoria (com bolinhas coloridas) -->
     <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
       <div class="flex items-center justify-between">
         <h2 class="text-sm font-bold text-slate-800">Resumo por Categoria (Mês)</h2>
@@ -118,10 +118,34 @@
           <p id="chartCenterText" class="text-xs font-bold text-slate-600 -mt-24 mb-16 tabular-nums">£0.00</p>
         </div>
         <div class="sm:col-span-7 space-y-2 text-sm">
-          <div class="flex justify-between p-2.5 rounded-xl bg-slate-50"><span>Moto</span><span id="catMoto" class="font-bold tabular-nums">£0.00</span></div>
-          <div class="flex justify-between p-2.5 rounded-xl bg-slate-50"><span>Alimentação</span><span id="catFood" class="font-bold tabular-nums">£0.00</span></div>
-          <div class="flex justify-between p-2.5 rounded-xl bg-slate-50"><span>Despesas Fixas</span><span id="catFixed" class="font-bold tabular-nums">£0.00</span></div>
-          <div class="flex justify-between p-2.5 rounded-xl bg-slate-50"><span>Outros</span><span id="catOther" class="font-bold tabular-nums">£0.00</span></div>
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+            <span class="flex items-center gap-2 font-medium text-slate-700">
+              <span class="w-3 h-3 rounded-full bg-emerald-600 inline-block"></span>
+              <span>Moto</span>
+            </span>
+            <span id="catMoto" class="font-bold tabular-nums text-slate-900">£0.00</span>
+          </div>
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+            <span class="flex items-center gap-2 font-medium text-slate-700">
+              <span class="w-3 h-3 rounded-full bg-amber-500 inline-block"></span>
+              <span>Alimentação</span>
+            </span>
+            <span id="catFood" class="font-bold tabular-nums text-slate-900">£0.00</span>
+          </div>
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+            <span class="flex items-center gap-2 font-medium text-slate-700">
+              <span class="w-3 h-3 rounded-full bg-indigo-600 inline-block"></span>
+              <span>Despesas Fixas</span>
+            </span>
+            <span id="catFixed" class="font-bold tabular-nums text-slate-900">£0.00</span>
+          </div>
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+            <span class="flex items-center gap-2 font-medium text-slate-700">
+              <span class="w-3 h-3 rounded-full bg-slate-500 inline-block"></span>
+              <span>Outros</span>
+            </span>
+            <span id="catOther" class="font-bold tabular-nums text-slate-900">£0.00</span>
+          </div>
         </div>
       </div>
     </section>
@@ -278,6 +302,18 @@
 
     let currentType = 'expense';
     let currentFilter = 'Todos';
+
+    const CARD_BADGES = {
+      'capital one': { label: 'Capital One', flag: '🔴🔵', cls: 'bg-sky-950 text-sky-100 border-sky-700' },
+      'amex': { label: 'Amex', flag: '🔷', cls: 'bg-blue-900 text-blue-50 border-blue-700' },
+      'klarna': { label: 'Klarna', flag: '🩷', cls: 'bg-pink-950 text-pink-100 border-pink-700' }
+    };
+
+    const getCardBadge = name => {
+      const key = String(name || '').trim().toLowerCase();
+      if (CARD_BADGES[key]) return CARD_BADGES[key];
+      return { label: name || 'Cartão', flag: '💳', cls: 'bg-slate-800 text-slate-100 border-slate-600' };
+    };
 
     const fmt = v => {
       const n = Number(v || 0);
@@ -540,20 +576,24 @@
         const paidMonth = monthEntries
           .filter(e => e.type === 'card_payment' && resolveCardId(e, cards) === c.id)
           .reduce((s, e) => s + Number(e.amount || 0), 0);
-        let badge = '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800">Em aberto</span>';
-        if (debt === 0 && paidMonth > 0) badge = '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Pago no mês</span>';
-        else if (debt === 0) badge = '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Quitado</span>';
-        else if (paidMonth > 0) badge = '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">Parcial no mês</span>';
+        const badgeInfo = getCardBadge(c.name);
+        let statusBadge = '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800">Em aberto</span>';
+        if (debt === 0 && paidMonth > 0) statusBadge = '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Pago no mês</span>';
+        else if (debt === 0) statusBadge = '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Quitado</span>';
+        else if (paidMonth > 0) statusBadge = '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">Parcial no mês</span>';
         return `
           <div class="border border-slate-200 rounded-xl p-3 bg-slate-50">
             <div class="flex items-center justify-between gap-2">
-              <strong class="text-sm">${c.name}</strong>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-extrabold border ${badgeInfo.cls}">
+                <span>${badgeInfo.flag}</span>
+                <span>${c.name}</span>
+              </span>
               <div class="flex items-center gap-1.5">
-                ${badge}
+                ${statusBadge}
                 <button type="button" onclick="editCardOpening('${c.id}')" class="text-[11px] font-bold text-slate-600 hover:text-slate-900 underline">Inicial</button>
               </div>
             </div>
-            <div class="text-lg font-extrabold tabular-nums mt-1">${fmt(debt)}</div>
+            <div class="text-lg font-extrabold tabular-nums mt-1.5">${fmt(debt)}</div>
             <div class="text-[11px] text-slate-500">Pago no mês: ${fmt(paidMonth)} • Inicial: ${fmt(c.openingBalance)}</div>
           </div>
         `;
@@ -573,6 +613,10 @@
         const desc = e.description || e.desc || '';
         const cardId = resolveCardId(e, cards);
         const cardName = cards.find(c => c.id === cardId)?.name || e.cardName || '';
+        const catLabel = isPay ? 'Pagamento Fatura' : (e.category || (isInc ? 'Receita' : 'Outros'));
+        const cardPill = cardName
+          ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${getCardBadge(cardName).cls}">${getCardBadge(cardName).flag} ${cardName}</span>`
+          : '';
         const taxBadge = isInc
           ? (e.taxable !== false
               ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Tax</span>'
@@ -583,10 +627,12 @@
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-1.5">
                 <strong class="text-sm truncate">${desc}</strong>
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-slate-900 text-white">${catLabel}</span>
+                ${cardPill}
                 ${taxBadge}
                 ${isPay ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900">Abate Fatura</span>' : ''}
               </div>
-              <p class="text-xs text-slate-500">${e.date} • ${cardName || e.paymentMethod || e.payment || e.category}</p>
+              <p class="text-xs text-slate-500 mt-0.5">${e.date} • ${e.paymentMethod || e.payment || catLabel}</p>
             </div>
             <div class="flex items-center gap-2 shrink-0">
               <span class="font-extrabold tabular-nums text-sm ${isInc ? 'text-emerald-700' : isPay ? 'text-amber-700' : 'text-rose-700'}">
@@ -742,24 +788,63 @@
       r.onload = () => {
         try {
           const data = JSON.parse(r.result);
-          const entries = Array.isArray(data.entries) ? data.entries : (Array.isArray(data) ? data : null);
-          if (entries) saveEntries(entries);
-          if (Array.isArray(data.cards) && data.cards.length) {
-            saveCards(data.cards);
-          } else if (entries) {
-            const existing = loadCards();
-            const names = new Set(existing.map(c => c.name.toLowerCase()));
-            for (const item of entries) {
-              const cn = (item.cardName || '').trim();
-              if (cn && !names.has(cn.toLowerCase())) {
-                names.add(cn.toLowerCase());
-                existing.push({ id: 'card_' + cn.toLowerCase().replace(/\W+/g, '_'), name: cn, openingBalance: 0 });
+          const rawEntries = Array.isArray(data.entries) ? data.entries : (Array.isArray(data) ? data : null);
+          if (!rawEntries) { toast('JSON inválido.'); return; }
+
+          const cards = Array.isArray(data.cards) && data.cards.length
+            ? data.cards.slice()
+            : [
+                { id: 'card_capital_one', name: 'Capital One', openingBalance: 0 },
+                { id: 'card_amex', name: 'Amex', openingBalance: 0 },
+                { id: 'card_klarna', name: 'Klarna', openingBalance: 0 }
+              ];
+
+          const names = new Set(cards.map(c => String(c.name || '').trim().toLowerCase()));
+          for (const item of rawEntries) {
+            const cn = String(item.cardName || '').trim();
+            if (cn && !names.has(cn.toLowerCase())) {
+              names.add(cn.toLowerCase());
+              cards.push({ id: 'card_' + cn.toLowerCase().replace(/\W+/g, '_'), name: cn, openingBalance: 0 });
+            }
+          }
+
+          // Migração automática: linhas de despesa cujo nome é exatamente o cartão (ex.: Capital One £187.71, Amex £384.19, Klarna £65.60)
+          // viram abatimento de fatura (card_payment) e o saldo inicial do cartão recebe o valor para não inflar dívida nem despesas
+          let convertedCount = 0;
+          const openingDelta = {};
+          const migrated = rawEntries.map(item => {
+            const desc = String(item.description || item.desc || '').trim().toLowerCase();
+            const cardMatch = cards.find(c => String(c.name || '').trim().toLowerCase() === desc);
+            const pay = item.paymentMethod || item.payment || '';
+            if (item.type === 'expense' && cardMatch && pay === 'Cartão de Crédito') {
+              convertedCount++;
+              openingDelta[cardMatch.id] = (openingDelta[cardMatch.id] || 0) + Number(item.amount || 0);
+              return {
+                ...item,
+                type: 'card_payment',
+                category: 'Cartão de Crédito',
+                paymentMethod: 'Cartão de Crédito',
+                cardId: cardMatch.id,
+                cardName: cardMatch.name,
+                deductible: false,
+                businessPercent: 0
+              };
+            }
+            return item;
+          });
+
+          if (convertedCount > 0) {
+            for (const c of cards) {
+              if (openingDelta[c.id]) {
+                c.openingBalance = Number(((Number(c.openingBalance || 0) + openingDelta[c.id])).toFixed(2));
               }
             }
-            saveCards(existing);
           }
+
+          saveCards(cards);
+          saveEntries(migrated);
           if (typeof data.taxReservePercent === 'number') localStorage.setItem(TAX_KEY, String(data.taxReservePercent));
-          toast('Backup restaurado!');
+          toast(convertedCount > 0 ? `Backup restaurado (${convertedCount} pagamentos migrados)!` : 'Backup restaurado!');
           modal.classList.add('hidden');
           render();
         } catch { toast('JSON inválido.'); }
