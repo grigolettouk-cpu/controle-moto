@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Controle Financeiro - Moto &amp; Cartões</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Biblioteca SheetJS para exportação real em Excel (.xlsx) -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -18,7 +20,7 @@
     }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-900 min-h-screen pb-24">
+<body class="bg-slate-100 text-slate-900 min-h-screen pb-28">
   <!-- Cabeçalho -->
   <header class="sticky top-0 z-30 bg-emerald-800 text-white shadow-md">
     <div class="max-w-3xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
@@ -58,7 +60,7 @@
       </button>
     </section>
 
-    <!-- Resumo principal (inspirado em RECEITAS / DESPESAS / SALDO) -->
+    <!-- Resumo principal -->
     <section class="grid grid-cols-2 sm:grid-cols-4 gap-3">
       <div class="bg-white rounded-2xl p-3.5 border border-emerald-200 shadow-sm">
         <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Receitas</p>
@@ -76,6 +78,52 @@
         <p class="text-[11px] font-bold uppercase tracking-wider text-amber-800">Cartão Crédito</p>
         <p id="sumCard" class="text-lg sm:text-xl font-extrabold text-amber-900 tabular-nums mt-1">£0.00</p>
       </div>
+    </section>
+
+    <!-- Cofre Self Assessment (Estimativa) -->
+    <section class="bg-emerald-950 text-white rounded-2xl p-4 shadow-sm space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-extrabold tracking-tight flex items-center gap-1.5">
+            <span>🏦</span> Cofre Self Assessment (Estimativa)
+          </h2>
+          <p id="taxYearLabel" class="text-[11px] text-emerald-200">Ano Fiscal UK (6 abr – 5 abr)</p>
+        </div>
+        <div class="flex items-center gap-2 bg-emerald-900/90 border border-emerald-700 rounded-xl px-2.5 py-1.5">
+          <label for="taxPercentInput" class="text-[11px] font-semibold text-emerald-200">Reserva %</label>
+          <input
+            type="number"
+            id="taxPercentInput"
+            min="0"
+            max="60"
+            step="1"
+            value="20"
+            class="w-14 bg-emerald-950 border border-emerald-600 rounded-lg px-2 py-0.5 text-xs font-bold text-white text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-400"
+          />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+        <div class="bg-emerald-900/70 rounded-xl p-3 border border-emerald-800">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">Lucro do Mês</p>
+          <p id="taxMonthProfit" class="text-base font-extrabold tabular-nums mt-0.5">£0.00</p>
+          <p id="taxMonthDeductible" class="text-[10px] text-emerald-200 tabular-nums mt-0.5">Dedutível: £0.00</p>
+        </div>
+        <div class="bg-amber-400/20 rounded-xl p-3 border border-amber-400/50">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-amber-300">Cofre Sugerido (Mês)</p>
+          <p id="taxMonthCofre" class="text-base font-extrabold text-amber-300 tabular-nums mt-0.5">£0.00</p>
+          <p class="text-[10px] text-amber-100/80 mt-0.5">Para guardar agora</p>
+        </div>
+        <div class="col-span-2 sm:col-span-1 bg-emerald-900/70 rounded-xl p-3 border border-emerald-800">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">Acumulado Tax Year</p>
+          <p id="taxYearCofre" class="text-base font-extrabold text-white tabular-nums mt-0.5">£0.00</p>
+          <p id="taxYearProfit" class="text-[10px] text-emerald-200 tabular-nums mt-0.5">Lucro ano: £0.00</p>
+        </div>
+      </div>
+
+      <p class="text-[10px] text-emerald-200/80 leading-relaxed">
+        * Valor apenas para planejamento mensal do seu cofre. O imposto real no HMRC depende da Personal Allowance, National Insurance e eventuais outras rendas.
+      </p>
     </section>
 
     <!-- Breakdown por categoria + gráfico SVG -->
@@ -110,11 +158,14 @@
             </span>
             <span id="catFixed" class="font-bold tabular-nums text-slate-900">£0.00</span>
           </div>
-          <div class="flex items-center justify-between p-2.5 rounded-xl bg-rose-50 border border-rose-100">
-            <span class="flex items-center gap-2 font-medium text-rose-800">
-              <span class="w-3 h-3 rounded-full bg-rose-600 inline-block"></span> Cartão / Outros
-            </span>
-            <span id="catCardOther" class="font-bold tabular-nums text-rose-900">£0.00</span>
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-rose-50 border border-rose-100 gap-2">
+            <div class="min-w-0">
+              <span class="flex items-center gap-2 font-medium text-rose-800">
+                <span class="w-3 h-3 rounded-full bg-rose-600 inline-block shrink-0"></span> Cartão / Outros
+              </span>
+              <p id="catCardNote" class="hidden text-[11px] text-rose-700/90 mt-0.5 pl-5"></p>
+            </div>
+            <span id="catCardOther" class="font-bold tabular-nums text-rose-900 shrink-0">£0.00</span>
           </div>
         </div>
       </div>
@@ -178,15 +229,29 @@
           </div>
         </div>
 
-        <div>
+        <!-- Descrição dinâmica: Texto livre para Despesa / Menu suspenso para Receita -->
+        <div id="descTextWrapper">
           <label for="entryDesc" class="block text-xs font-semibold text-slate-600 mb-1">Descrição (o que foi)</label>
           <input
             type="text"
             id="entryDesc"
             placeholder="Ex.: Combustível, Almoço, Mercado, Oficina, Seguro"
-            required
             class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
           />
+        </div>
+
+        <div id="descSelectWrapper" class="hidden">
+          <label for="entryIncomeSource" class="block text-xs font-semibold text-emerald-800 mb-1">Fonte da Receita</label>
+          <select
+            id="entryIncomeSource"
+            class="w-full rounded-xl border border-emerald-300 bg-emerald-50/40 px-3 py-2.5 text-sm font-semibold text-emerald-950 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+          >
+            <option value="Deliveroo">Deliveroo</option>
+            <option value="Uber Eats">Uber Eats</option>
+            <option value="Just Eat">Just Eat</option>
+            <option value="Cleaner / Limpeza">Cleaner / Limpeza</option>
+            <option value="Outro serviço">Outro serviço</option>
+          </select>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -227,6 +292,30 @@
           />
         </div>
 
+        <!-- Dedutibilidade Self Assessment (apenas para Despesas) -->
+        <div id="deductibleWrapper" class="rounded-xl border border-slate-200 bg-slate-50 p-3 flex flex-wrap items-center justify-between gap-2">
+          <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-800 cursor-pointer">
+            <input
+              type="checkbox"
+              id="entryDeductible"
+              checked
+              class="w-4 h-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-600"
+            />
+            Despesa dedutível (uso no trabalho)
+          </label>
+          <div id="businessPercentWrapper" class="flex items-center gap-1.5">
+            <label for="entryBusinessPercent" class="text-[11px] font-semibold text-slate-600">% uso trabalho</label>
+            <input
+              type="number"
+              id="entryBusinessPercent"
+              min="1"
+              max="100"
+              value="100"
+              class="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600"
+            />
+          </div>
+        </div>
+
         <p id="formError" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
 
         <button
@@ -258,7 +347,7 @@
     <section id="entriesList" class="space-y-2.5"></section>
   </main>
 
-  <!-- Barra inferior de ações rápidas (Google Drive & Resumo) -->
+  <!-- Barra inferior de ações rápidas -->
   <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 px-3 py-2.5">
     <div class="max-w-3xl mx-auto grid grid-cols-3 gap-2">
       <button
@@ -270,10 +359,10 @@
       </button>
       <button
         type="button"
-        id="exportCsvBtn"
+        id="exportExcelBtn"
         class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold py-2.5 px-2 rounded-xl transition truncate"
       >
-        CSV (Sheets)
+        Excel (.xlsx)
       </button>
       <button
         type="button"
@@ -296,25 +385,32 @@
       <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 text-xs sm:text-sm text-emerald-950 space-y-1.5">
         <p class="font-bold">Como salvar no Google Drive em 2 passos:</p>
         <ol class="list-decimal list-inside space-y-1 text-emerald-900">
-          <li>Toque em <strong>Backup JSON</strong> (para restaurar depois) ou <strong>CSV (Sheets)</strong> (para abrir no Google Planilhas).</li>
-          <li>No menu de compartilhamento do celular, escolha <strong>Drive</strong> ou abra o app <strong>Google Drive</strong> e envie o arquivo baixado.</li>
+          <li>Toque em <strong>Backup JSON</strong> (para restaurar no app) ou <strong>Excel (.xlsx)</strong> (completo com abas de Lançamentos, Resumo Fiscal e Cofre).</li>
+          <li>No menu de compartilhamento do celular, escolha <strong>Drive</strong> ou envie o arquivo baixado para o app <strong>Google Drive</strong>.</li>
         </ol>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
         <button
           type="button"
           id="modalExportJsonBtn"
-          class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold py-3 px-4 rounded-xl"
+          class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold py-3 px-3 rounded-xl"
         >
-          Baixar Backup JSON
+          Backup JSON
+        </button>
+        <button
+          type="button"
+          id="modalExportExcelBtn"
+          class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold py-3 px-3 rounded-xl"
+        >
+          Excel (.xlsx)
         </button>
         <button
           type="button"
           id="modalExportCsvBtn"
-          class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold py-3 px-4 rounded-xl"
+          class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold py-3 px-3 rounded-xl border border-slate-200"
         >
-          Baixar CSV (Google Sheets)
+          CSV (Sheets)
         </button>
       </div>
 
@@ -357,18 +453,27 @@
 
   <script>
     /**
-     * Controle Financeiro - Moto & Cartões
-     * Armazenamento local + exportação JSON/CSV para Google Drive.
+     * Controle Financeiro - Moto & Cartões (Versão 2)
+     * Chaves originais do localStorage preservadas para não perder dados existentes.
      */
     const STORAGE_KEY = 'cf_moto_cartoes_entries_v1';
     const BACKUP_META_KEY = 'cf_moto_cartoes_last_backup_v1';
+    const TAX_SETTINGS_KEY = 'cf_moto_cartoes_tax_settings_v1';
+
+    const INCOME_SOURCES = [
+      'Deliveroo',
+      'Uber Eats',
+      'Just Eat',
+      'Cleaner / Limpeza',
+      'Outro serviço'
+    ];
 
     let entries = [];
     let activeType = 'expense';
     let activeFilter = 'Todos';
     let selectedMonth = getCurrentMonth();
+    let taxReservePercent = 20;
 
-    // Formatação em Libras Esterlinas (£#,##0.00)
     const gbpFormatter = new Intl.NumberFormat('en-GB', {
       style: 'currency',
       currency: 'GBP',
@@ -386,6 +491,26 @@
       return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     }
 
+    function getTaxYearBounds(ymStr) {
+      const [yStr, mStr] = ymStr.split('-');
+      const year = parseInt(yStr, 10);
+      const month = parseInt(mStr, 10);
+      // Ano fiscal UK: 6 de abril a 5 de abril do ano seguinte
+      const startYear = month >= 4 ? year : year - 1;
+      const start = `${startYear}-04-06`;
+      const end = `${startYear + 1}-04-05`;
+      return { start, end, label: `${startYear}/${startYear + 1}` };
+    }
+
+    function getDeductibleAmount(entry) {
+      if (entry.type !== 'expense') return 0;
+      const val = Number(entry.amount) || 0;
+      const isDeductible = entry.deductible === true || (entry.deductible === undefined && entry.category === 'Moto');
+      if (!isDeductible) return 0;
+      const pct = entry.businessPercent !== undefined ? Math.max(0, Math.min(100, Number(entry.businessPercent) || 0)) : 100;
+      return val * (pct / 100);
+    }
+
     function showToast(message) {
       const toast = document.getElementById('toast');
       const toastMsg = document.getElementById('toastMsg');
@@ -395,6 +520,29 @@
       window.__toastTimer = setTimeout(() => {
         toast.classList.add('hidden');
       }, 2800);
+    }
+
+    function loadTaxSettings() {
+      try {
+        const raw = localStorage.getItem(TAX_SETTINGS_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed.reservePercent === 'number') {
+            taxReservePercent = Math.max(0, Math.min(60, parsed.reservePercent));
+          }
+        }
+      } catch (err) {
+        taxReservePercent = 20;
+      }
+      document.getElementById('taxPercentInput').value = taxReservePercent;
+    }
+
+    function saveTaxSettings() {
+      try {
+        localStorage.setItem(TAX_SETTINGS_KEY, JSON.stringify({ reservePercent: taxReservePercent }));
+      } catch (err) {
+        console.error('Erro ao salvar configurações do cofre:', err);
+      }
     }
 
     function loadEntries() {
@@ -407,7 +555,6 @@
             return;
           }
         }
-        // Dados iniciais de exemplo para o mês atual (facilita testar o fluxo)
         const today = getTodayISO();
         const monthPrefix = today.slice(0, 7);
         const day19 = `${monthPrefix}-19`;
@@ -416,11 +563,13 @@
             id: 'demo-1',
             date: day19,
             type: 'income',
-            description: 'Diária entregas / trabalho',
+            description: 'Deliveroo',
             category: 'Receita',
             paymentMethod: 'Dinheiro/Débito',
             cardName: '',
-            amount: 165.00
+            amount: 165.00,
+            deductible: false,
+            businessPercent: 0
           },
           {
             id: 'demo-2',
@@ -430,47 +579,9 @@
             category: 'Moto',
             paymentMethod: 'Dinheiro/Débito',
             cardName: '',
-            amount: 10.00
-          },
-          {
-            id: 'demo-3',
-            date: day19,
-            type: 'expense',
-            description: 'Almoço',
-            category: 'Alimentação',
-            paymentMethod: 'Dinheiro/Débito',
-            cardName: '',
-            amount: 10.00
-          },
-          {
-            id: 'demo-4',
-            date: day19,
-            type: 'expense',
-            description: 'Mercado',
-            category: 'Alimentação',
-            paymentMethod: 'Dinheiro/Débito',
-            cardName: '',
-            amount: 20.00
-          },
-          {
-            id: 'demo-5',
-            date: day19,
-            type: 'expense',
-            description: 'Oficina - revisão moto',
-            category: 'Moto',
-            paymentMethod: 'Cartão de Crédito',
-            cardName: 'Monzo',
-            amount: 80.00
-          },
-          {
-            id: 'demo-6',
-            date: day19,
-            type: 'expense',
-            description: 'Seguro (Débito Direto)',
-            category: 'Despesas Fixas',
-            paymentMethod: 'Débito Direto',
-            cardName: '',
-            amount: 180.00
+            amount: 10.00,
+            deductible: true,
+            businessPercent: 100
           }
         ];
         saveEntries();
@@ -490,8 +601,7 @@
     }
 
     function recordBackupTimestamp() {
-      const nowISO = new Date().toISOString();
-      localStorage.setItem(BACKUP_META_KEY, nowISO);
+      localStorage.setItem(BACKUP_META_KEY, new Date().toISOString());
       renderBackupBanner();
     }
 
@@ -506,7 +616,7 @@
         banner.className = 'rounded-2xl border border-amber-300 bg-amber-50 p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 shadow-sm';
         icon.textContent = '⚠️';
         title.textContent = 'Nenhum backup no Google Drive registrado ainda';
-        subtitle.textContent = 'Exporte um JSON ou CSV para proteger seus lançamentos caso troque de aparelho.';
+        subtitle.textContent = 'Exporte um JSON ou Excel para proteger seus lançamentos caso troque de aparelho.';
         return;
       }
 
@@ -544,6 +654,7 @@
 
       let income = 0;
       let expense = 0;
+      let deductibleMonth = 0;
       let cardTotal = 0;
       let motoTotal = 0;
       let foodTotal = 0;
@@ -556,6 +667,7 @@
           income += val;
         } else {
           expense += val;
+          deductibleMonth += getDeductibleAmount(e);
           const isCard = e.paymentMethod === 'Cartão de Crédito' || e.category === 'Cartão de Crédito';
           if (isCard) {
             cardTotal += val;
@@ -588,12 +700,48 @@
       document.getElementById('catFixed').textContent = gbpFormatter.format(fixedTotal);
       document.getElementById('catCardOther').textContent = gbpFormatter.format(cardOrOtherTotal);
 
+      // Evita confusão quando há gasto no cartão dentro de outra categoria (ex.: Moto)
+      const cardNoteEl = document.getElementById('catCardNote');
+      if (cardTotal > cardOrOtherTotal) {
+        cardNoteEl.textContent = `Total no cartão: ${gbpFormatter.format(cardTotal)} (incl. outras categorias)`;
+        cardNoteEl.classList.remove('hidden');
+      } else {
+        cardNoteEl.classList.add('hidden');
+      }
+
       renderDonutChart([
         { value: motoTotal, color: '#059669' },
         { value: foodTotal, color: '#f59e0b' },
         { value: fixedTotal, color: '#4f46e5' },
         { value: cardOrOtherTotal, color: '#e11d48' }
       ], expense);
+
+      // Cálculo do Cofre Self Assessment (mês + Ano Fiscal UK)
+      const monthProfit = Math.max(0, income - deductibleMonth);
+      const monthCofre = monthProfit * (taxReservePercent / 100);
+
+      const bounds = getTaxYearBounds(selectedMonth);
+      let yearIncome = 0;
+      let yearDeductible = 0;
+      for (const e of entries) {
+        if (!e.date) continue;
+        if (e.date >= bounds.start && e.date <= bounds.end) {
+          if (e.type === 'income') {
+            yearIncome += Number(e.amount) || 0;
+          } else {
+            yearDeductible += getDeductibleAmount(e);
+          }
+        }
+      }
+      const yearProfit = Math.max(0, yearIncome - yearDeductible);
+      const yearCofre = yearProfit * (taxReservePercent / 100);
+
+      document.getElementById('taxYearLabel').textContent = `Ano Fiscal UK ${bounds.label} (${bounds.start} a ${bounds.end})`;
+      document.getElementById('taxMonthProfit').textContent = gbpFormatter.format(monthProfit);
+      document.getElementById('taxMonthDeductible').textContent = `Dedutível: ${gbpFormatter.format(deductibleMonth)}`;
+      document.getElementById('taxMonthCofre').textContent = gbpFormatter.format(monthCofre);
+      document.getElementById('taxYearCofre').textContent = gbpFormatter.format(yearCofre);
+      document.getElementById('taxYearProfit').textContent = `Lucro ano: ${gbpFormatter.format(yearProfit)}`;
     }
 
     function renderDonutChart(segments, totalExpense) {
@@ -655,6 +803,11 @@
             ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900">💳 ${escapeHtml(e.cardName || 'Cartão')}</span>`
             : `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-700">${escapeHtml(e.paymentMethod || '')}</span>`;
 
+          const isDeductible = !isIncome && (e.deductible === true || (e.deductible === undefined && e.category === 'Moto'));
+          const taxBadge = isDeductible
+            ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Tax ${e.businessPercent ?? 100}%</span>`
+            : '';
+
           return `
             <article class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm flex items-start justify-between gap-3">
               <div class="min-w-0 space-y-1">
@@ -664,6 +817,7 @@
                     isIncome ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-900 text-white'
                   }">${escapeHtml(e.category)}</span>
                   ${!isIncome ? cardBadge : ''}
+                  ${taxBadge}
                 </div>
                 <p class="text-sm font-bold text-slate-900 break-words">${escapeHtml(e.description)}</p>
               </div>
@@ -721,22 +875,40 @@
       });
 
       const categorySelect = document.getElementById('entryCategory');
+      const descTextWrapper = document.getElementById('descTextWrapper');
+      const descSelectWrapper = document.getElementById('descSelectWrapper');
+      const deductibleWrapper = document.getElementById('deductibleWrapper');
+
       if (type === 'income') {
         categorySelect.value = 'Receita';
-      } else if (categorySelect.value === 'Receita') {
-        categorySelect.value = 'Moto';
+        descTextWrapper.classList.add('hidden');
+        descSelectWrapper.classList.remove('hidden');
+        deductibleWrapper.classList.add('hidden');
+      } else {
+        if (categorySelect.value === 'Receita') {
+          categorySelect.value = 'Moto';
+        }
+        descTextWrapper.classList.remove('hidden');
+        descSelectWrapper.classList.add('hidden');
+        deductibleWrapper.classList.remove('hidden');
       }
+      toggleCardNameField();
     }
 
     function toggleCardNameField() {
       const payment = document.getElementById('entryPayment').value;
       const category = document.getElementById('entryCategory').value;
       const wrapper = document.getElementById('cardNameWrapper');
-      if (payment === 'Cartão de Crédito' || category === 'Cartão de Crédito') {
+      if (activeType === 'expense' && (payment === 'Cartão de Crédito' || category === 'Cartão de Crédito')) {
         wrapper.classList.remove('hidden');
       } else {
         wrapper.classList.add('hidden');
       }
+    }
+
+    function toggleBusinessPercentField() {
+      const checked = document.getElementById('entryDeductible').checked;
+      document.getElementById('businessPercentWrapper').classList.toggle('hidden', !checked);
     }
 
     function resetForm() {
@@ -744,30 +916,45 @@
       document.getElementById('entryDate').value = getTodayISO();
       document.getElementById('entryAmount').value = '';
       document.getElementById('entryDesc').value = '';
-      document.getElementById('entryCardName').value = '';
+      document.getElementById('entryIncomeSource').value = INCOME_SOURCES[0];
+      document.getElementById('entryCategory').value = 'Moto';
       document.getElementById('entryPayment').value = 'Dinheiro/Débito';
+      document.getElementById('entryCardName').value = '';
+      document.getElementById('entryDeductible').checked = true;
+      document.getElementById('entryBusinessPercent').value = '100';
       document.getElementById('formTitle').textContent = 'Novo Lançamento Rápido';
       document.getElementById('submitBtn').textContent = 'Salvar Lançamento';
       document.getElementById('cancelEditBtn').classList.add('hidden');
       document.getElementById('formError').classList.add('hidden');
       setActiveType('expense');
-      toggleCardNameField();
+      toggleBusinessPercentField();
     }
 
     window.startEdit = function (id) {
-      const item = entries.find((e) => e.id === id);
-      if (!item) return;
+      const entry = entries.find((e) => e.id === id);
+      if (!entry) return;
 
-      document.getElementById('editId').value = item.id;
-      document.getElementById('entryDate').value = item.date;
-      document.getElementById('entryAmount').value = item.amount;
-      document.getElementById('entryDesc').value = item.description;
-      document.getElementById('entryCategory').value = item.category;
-      document.getElementById('entryPayment').value = item.paymentMethod || 'Dinheiro/Débito';
-      document.getElementById('entryCardName').value = item.cardName || '';
+      document.getElementById('editId').value = entry.id;
+      document.getElementById('entryDate').value = entry.date || getTodayISO();
+      document.getElementById('entryAmount').value = Number(entry.amount || 0).toFixed(2);
+      setActiveType(entry.type || 'expense');
 
-      setActiveType(item.type);
+      if (entry.type === 'income') {
+        const select = document.getElementById('entryIncomeSource');
+        select.value = INCOME_SOURCES.includes(entry.description) ? entry.description : 'Outro serviço';
+      } else {
+        document.getElementById('entryDesc').value = entry.description || '';
+      }
+
+      document.getElementById('entryCategory').value = entry.category || (entry.type === 'income' ? 'Receita' : 'Moto');
+      document.getElementById('entryPayment').value = entry.paymentMethod || 'Dinheiro/Débito';
+      document.getElementById('entryCardName').value = entry.cardName || '';
+      const isDed = entry.deductible === true || (entry.deductible === undefined && entry.category === 'Moto');
+      document.getElementById('entryDeductible').checked = isDed;
+      document.getElementById('entryBusinessPercent').value = entry.businessPercent !== undefined ? entry.businessPercent : 100;
+
       toggleCardNameField();
+      toggleBusinessPercentField();
 
       document.getElementById('formTitle').textContent = 'Editar Lançamento';
       document.getElementById('submitBtn').textContent = 'Atualizar Lançamento';
@@ -776,224 +963,316 @@
     };
 
     window.deleteEntry = function (id) {
+      if (!confirm('Deseja excluir este lançamento?')) return;
       entries = entries.filter((e) => e.id !== id);
       saveEntries();
-      renderSummary();
-      renderEntriesList();
+      renderAll();
       showToast('Lançamento excluído.');
     };
 
-    function downloadFile(content, filename, mimeType) {
+    function handleFormSubmit(ev) {
+      ev.preventDefault();
+      const errorEl = document.getElementById('formError');
+      errorEl.classList.add('hidden');
+
+      const editId = document.getElementById('editId').value;
+      const date = document.getElementById('entryDate').value;
+      const amount = parseFloat(document.getElementById('entryAmount').value);
+      const description = activeType === 'income'
+        ? document.getElementById('entryIncomeSource').value
+        : document.getElementById('entryDesc').value.trim();
+      const category = document.getElementById('entryCategory').value;
+      const paymentMethod = activeType === 'income' ? 'Dinheiro/Débito' : document.getElementById('entryPayment').value;
+      const cardName = activeType === 'expense' ? document.getElementById('entryCardName').value.trim() : '';
+      const deductible = activeType === 'expense' ? document.getElementById('entryDeductible').checked : false;
+      const businessPercent = deductible
+        ? Math.max(1, Math.min(100, parseInt(document.getElementById('entryBusinessPercent').value, 10) || 100))
+        : 0;
+
+      if (!date || isNaN(amount) || amount <= 0 || !description) {
+        errorEl.textContent = 'Preencha data, valor maior que zero e descrição.';
+        errorEl.classList.remove('hidden');
+        return;
+      }
+
+      const payload = {
+        id: editId || `id-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        date,
+        type: activeType,
+        description,
+        category,
+        paymentMethod,
+        cardName,
+        amount: Math.round(amount * 100) / 100,
+        deductible,
+        businessPercent
+      };
+
+      if (editId) {
+        const idx = entries.findIndex((e) => e.id === editId);
+        if (idx !== -1) entries[idx] = payload;
+        showToast('Lançamento atualizado!');
+      } else {
+        entries.push(payload);
+        showToast('Lançamento salvo!');
+      }
+
+      saveEntries();
+      selectedMonth = date.slice(0, 7);
+      document.getElementById('monthSelector').value = selectedMonth;
+      resetForm();
+      renderAll();
+    }
+
+    function downloadBlob(content, filename, mimeType) {
       const blob = new Blob([content], { type: mimeType });
       const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = filename;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
       URL.revokeObjectURL(url);
-      recordBackupTimestamp();
     }
 
     function exportJson() {
       const payload = {
-        app: 'Controle Financeiro - Moto & Cartões',
-        currency: 'GBP',
         exportedAt: new Date().toISOString(),
+        taxReservePercent,
         entries
       };
-      downloadFile(
-        JSON.stringify(payload, null, 2),
-        `backup-controle-financeiro-${selectedMonth}.json`,
-        'application/json'
-      );
-      showToast('Backup JSON baixado. Envie para o Google Drive!');
+      downloadBlob(JSON.stringify(payload, null, 2), `backup-controle-financeiro-${getTodayISO()}.json`, 'application/json');
+      recordBackupTimestamp();
+      showToast('Backup JSON baixado!');
     }
 
     function exportCsv() {
-      const header = ['Data', 'Tipo', 'Descricao', 'Categoria', 'Forma de Pagamento', 'Cartao', 'Valor (GBP)'];
-      const rows = entries.map((e) => [
-        e.date,
-        e.type === 'income' ? 'Receita' : 'Despesa',
-        `"${String(e.description || '').replace(/"/g, '""')}"`,
-        `"${String(e.category || '').replace(/"/g, '""')}"`,
-        `"${String(e.paymentMethod || '').replace(/"/g, '""')}"`,
-        `"${String(e.cardName || '').replace(/"/g, '""')}"`,
-        Number(e.amount || 0).toFixed(2)
-      ]);
-      const csv = [header.join(','), ...rows.map((r) => r.join(','))].join('\n');
-      downloadFile(csv, `controle-financeiro-${selectedMonth}.csv`, 'text/csv;charset=utf-8;');
-      showToast('CSV exportado para o Google Sheets!');
+      const header = ['Data', 'Tipo', 'Categoria', 'Descrição', 'Pagamento', 'Cartão', 'Dedutível', '% Trabalho', 'Valor (£)', 'Valor Dedutível (£)'];
+      const rows = entries
+        .slice()
+        .sort((a, b) => (a.date || '').localeCompare(b.date || ''))
+        .map((e) => {
+          const isDed = e.type === 'expense' && (e.deductible === true || (e.deductible === undefined && e.category === 'Moto'));
+          const dedVal = getDeductibleAmount(e).toFixed(2);
+          return [
+            e.date,
+            e.type === 'income' ? 'Receita' : 'Despesa',
+            e.category,
+            `"${String(e.description || '').replace(/"/g, '""')}"`,
+            e.paymentMethod || '',
+            `"${String(e.cardName || '').replace(/"/g, '""')}"`,
+            isDed ? 'Sim' : 'Não',
+            isDed ? (e.businessPercent ?? 100) : 0,
+            (Number(e.amount) || 0).toFixed(2),
+            dedVal
+          ].join(',');
+        });
+      downloadBlob('\uFEFF' + [header.join(','), ...rows].join('\n'), `controle-financeiro-${getTodayISO()}.csv`, 'text/csv;charset=utf-8;');
+      recordBackupTimestamp();
+      showToast('CSV baixado!');
+    }
+
+    function exportExcel() {
+      if (typeof XLSX === 'undefined') {
+        showToast('Sem conexão para carregar o gerador Excel. Use CSV.');
+        return;
+      }
+
+      const sortedEntries = entries.slice().sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+      const lancamentosData = sortedEntries.map((e) => {
+        const isDed = e.type === 'expense' && (e.deductible === true || (e.deductible === undefined && e.category === 'Moto'));
+        return {
+          Data: e.date,
+          Tipo: e.type === 'income' ? 'Receita' : 'Despesa',
+          Categoria: e.category,
+          Descricao: e.description,
+          Pagamento: e.paymentMethod || '',
+          Cartao: e.cardName || '',
+          Dedutivel: isDed ? 'Sim' : 'Não',
+          Uso_Trabalho_Pct: isDed ? (e.businessPercent ?? 100) : 0,
+          Valor_GBP: Number(e.amount) || 0,
+          Dedutivel_GBP: Math.round(getDeductibleAmount(e) * 100) / 100
+        };
+      });
+
+      const bounds = getTaxYearBounds(selectedMonth);
+      let yearInc = 0;
+      let yearExp = 0;
+      let yearDed = 0;
+      for (const e of entries) {
+        if (e.date >= bounds.start && e.date <= bounds.end) {
+          if (e.type === 'income') yearInc += Number(e.amount) || 0;
+          else {
+            yearExp += Number(e.amount) || 0;
+            yearDed += getDeductibleAmount(e);
+          }
+        }
+      }
+      const yearProfit = Math.max(0, yearInc - yearDed);
+
+      const resumoData = [
+        { Item: 'Ano Fiscal UK', Valor: `${bounds.label} (${bounds.start} a ${bounds.end})` },
+        { Item: 'Total Receitas (£)', Valor: Math.round(yearInc * 100) / 100 },
+        { Item: 'Total Despesas (£)', Valor: Math.round(yearExp * 100) / 100 },
+        { Item: 'Despesas Dedutíveis (£)', Valor: Math.round(yearDed * 100) / 100 },
+        { Item: 'Lucro Tributável Estimado (£)', Valor: Math.round(yearProfit * 100) / 100 },
+        { Item: 'Percentual Cofre (%)', Valor: taxReservePercent },
+        { Item: 'Cofre Sugerido (£)', Valor: Math.round(yearProfit * (taxReservePercent / 100) * 100) / 100 }
+      ];
+
+      const cofreData = [
+        { Configuracao: 'Percentual de Reserva Padrão (%)', Valor: taxReservePercent },
+        { Configuracao: 'Exportado em', Valor: new Date().toLocaleString('pt-BR') },
+        { Configuracao: 'Total de Lançamentos', Valor: entries.length }
+      ];
+
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(lancamentosData), 'Lançamentos');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(resumoData), 'Resumo Fiscal');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(cofreData), 'Cofre');
+
+      XLSX.writeFile(wb, `controle-financeiro-${getTodayISO()}.xlsx`);
+      recordBackupTimestamp();
+      showToast('Arquivo Excel (.xlsx) baixado!');
+    }
+
+    function importJson(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (ev) {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          const importedEntries = Array.isArray(parsed) ? parsed : parsed.entries;
+          if (!Array.isArray(importedEntries)) {
+            showToast('Arquivo JSON inválido.');
+            return;
+          }
+          entries = importedEntries;
+          if (parsed && typeof parsed.taxReservePercent === 'number') {
+            taxReservePercent = parsed.taxReservePercent;
+            document.getElementById('taxPercentInput').value = taxReservePercent;
+            saveTaxSettings();
+          }
+          saveEntries();
+          renderAll();
+          document.getElementById('backupModal').classList.add('hidden');
+          showToast('Backup restaurado com sucesso!');
+        } catch (err) {
+          showToast('Erro ao ler o arquivo JSON.');
+        }
+      };
+      reader.readAsText(file);
     }
 
     function copySummary() {
       const monthEntries = getMonthEntries();
-      let income = 0;
-      let expense = 0;
-      let card = 0;
+      let income = 0, expense = 0, card = 0, ded = 0;
       for (const e of monthEntries) {
-        const val = Number(e.amount) || 0;
-        if (e.type === 'income') income += val;
+        const v = Number(e.amount) || 0;
+        if (e.type === 'income') income += v;
         else {
-          expense += val;
-          if (e.paymentMethod === 'Cartão de Crédito' || e.category === 'Cartão de Crédito') {
-            card += val;
-          }
+          expense += v;
+          ded += getDeductibleAmount(e);
+          if (e.paymentMethod === 'Cartão de Crédito' || e.category === 'Cartão de Crédito') card += v;
         }
       }
+      const profit = Math.max(0, income - ded);
+      const cofre = profit * (taxReservePercent / 100);
       const text = [
-        `Controle Financeiro (${selectedMonth})`,
+        `Resumo Financeiro (${selectedMonth})`,
         `Receitas: ${gbpFormatter.format(income)}`,
         `Despesas: ${gbpFormatter.format(expense)}`,
-        `Cartão de Crédito: ${gbpFormatter.format(card)}`,
-        `Saldo: ${gbpFormatter.format(income - expense)}`
+        `Saldo: ${gbpFormatter.format(income - expense)}`,
+        `Cartão Crédito: ${gbpFormatter.format(card)}`,
+        `Lucro Tributável (mês): ${gbpFormatter.format(profit)}`,
+        `Cofre Sugerido (${taxReservePercent}%): ${gbpFormatter.format(cofre)}`
       ].join('\n');
 
-      const temp = document.createElement('textarea');
-      temp.value = text;
-      document.body.appendChild(temp);
-      temp.select();
-      document.execCommand('copy');
-      document.body.removeChild(temp);
-      showToast('Resumo copiado!');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('Resumo copiado!'));
+      } else {
+        showToast('Não foi possível copiar automaticamente.');
+      }
+    }
+
+    function renderAll() {
+      renderSummary();
+      renderEntriesList();
+      renderBackupBanner();
     }
 
     function init() {
+      loadTaxSettings();
       loadEntries();
 
       const monthInput = document.getElementById('monthSelector');
       monthInput.value = selectedMonth;
       monthInput.addEventListener('change', (e) => {
         selectedMonth = e.target.value || getCurrentMonth();
-        renderSummary();
-        renderEntriesList();
+        renderAll();
       });
 
-      document.getElementById('entryDate').value = getTodayISO();
+      document.getElementById('taxPercentInput').addEventListener('input', (e) => {
+        const val = parseFloat(e.target.value);
+        taxReservePercent = isNaN(val) ? 20 : Math.max(0, Math.min(60, val));
+        saveTaxSettings();
+        renderSummary();
+      });
 
       document.querySelectorAll('.type-btn').forEach((btn) => {
         btn.addEventListener('click', () => setActiveType(btn.dataset.type));
       });
 
       document.getElementById('entryPayment').addEventListener('change', toggleCardNameField);
-      document.getElementById('entryCategory').addEventListener('change', toggleCardNameField);
-      document.getElementById('cancelEditBtn').addEventListener('click', resetForm);
-
-      document.getElementById('entryForm').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const errEl = document.getElementById('formError');
-        const date = document.getElementById('entryDate').value;
-        const amount = parseFloat(document.getElementById('entryAmount').value);
-        const description = document.getElementById('entryDesc').value.trim();
-        const category = document.getElementById('entryCategory').value;
-        const paymentMethod = document.getElementById('entryPayment').value;
-        const cardName = document.getElementById('entryCardName').value.trim();
-        const editId = document.getElementById('editId').value;
-
-        if (!date || !description || isNaN(amount) || amount <= 0) {
-          errEl.textContent = 'Preencha data, descrição e um valor em £ maior que zero.';
-          errEl.classList.remove('hidden');
-          return;
-        }
-        errEl.classList.add('hidden');
-
-        const record = {
-          id: editId || `id-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          date,
-          type: activeType,
-          description,
-          category: activeType === 'income' ? 'Receita' : category,
-          paymentMethod: activeType === 'income' ? 'Dinheiro/Débito' : paymentMethod,
-          cardName: activeType === 'income' ? '' : cardName,
-          amount
-        };
-
-        if (editId) {
-          entries = entries.map((item) => (item.id === editId ? record : item));
-          showToast('Lançamento atualizado!');
-        } else {
-          entries.unshift(record);
-          showToast('Lançamento salvo!');
-        }
-
-        saveEntries();
-        selectedMonth = date.slice(0, 7);
-        monthInput.value = selectedMonth;
-        resetForm();
-        renderSummary();
-        renderEntriesList();
+      document.getElementById('entryCategory').addEventListener('change', () => {
+        const cat = document.getElementById('entryCategory').value;
+        document.getElementById('entryDeductible').checked = (cat === 'Moto');
+        toggleCardNameField();
+        toggleBusinessPercentField();
       });
+      document.getElementById('entryDeductible').addEventListener('change', toggleBusinessPercentField);
+
+      document.getElementById('entryForm').addEventListener('submit', handleFormSubmit);
+      document.getElementById('cancelEditBtn').addEventListener('click', resetForm);
 
       document.querySelectorAll('.filter-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           activeFilter = btn.dataset.filter;
           document.querySelectorAll('.filter-btn').forEach((b) => {
-            b.className =
-              b.dataset.filter === activeFilter
-                ? 'filter-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white'
-                : 'filter-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200';
+            b.className = b.dataset.filter === activeFilter
+              ? 'filter-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white'
+              : 'filter-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200';
           });
           renderEntriesList();
         });
       });
 
-      // Backup & Modal
+      document.getElementById('exportJsonBtn').addEventListener('click', exportJson);
+      document.getElementById('exportExcelBtn').addEventListener('click', exportExcel);
+      document.getElementById('copySummaryBtn').addEventListener('click', copySummary);
+
       const modal = document.getElementById('backupModal');
       document.getElementById('openBackupModalBtn').addEventListener('click', () => modal.classList.remove('hidden'));
       document.getElementById('closeBackupModalBtn').addEventListener('click', () => modal.classList.add('hidden'));
-      modal.addEventListener('click', (e) => {
-        if (e.target === modal) modal.classList.add('hidden');
-      });
-
-      document.getElementById('exportJsonBtn').addEventListener('click', exportJson);
       document.getElementById('modalExportJsonBtn').addEventListener('click', exportJson);
-      document.getElementById('exportCsvBtn').addEventListener('click', exportCsv);
+      document.getElementById('modalExportExcelBtn').addEventListener('click', exportExcel);
       document.getElementById('modalExportCsvBtn').addEventListener('click', exportCsv);
-      document.getElementById('copySummaryBtn').addEventListener('click', copySummary);
-
-      document.getElementById('importJsonInput').addEventListener('change', (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          try {
-            const parsed = JSON.parse(String(reader.result || '{}'));
-            const imported = Array.isArray(parsed) ? parsed : parsed.entries;
-            if (!Array.isArray(imported)) {
-              showToast('Arquivo JSON inválido.');
-              return;
-            }
-            entries = imported;
-            saveEntries();
-            recordBackupTimestamp();
-            renderSummary();
-            renderEntriesList();
-            modal.classList.add('hidden');
-            showToast('Backup restaurado com sucesso!');
-          } catch {
-            showToast('Erro ao ler o arquivo JSON.');
-          }
-        };
-        reader.readAsText(file);
-        e.target.value = '';
-      });
-
+      document.getElementById('importJsonInput').addEventListener('change', (e) => importJson(e.target.files[0]));
       document.getElementById('clearAllBtn').addEventListener('click', () => {
+        if (!confirm('Apagar TODOS os lançamentos salvos neste navegador? Faça um Backup JSON antes!')) return;
         entries = [];
         saveEntries();
-        renderSummary();
-        renderEntriesList();
+        renderAll();
         modal.classList.add('hidden');
-        showToast('Dados locais limpos.');
+        showToast('Dados locais apagados.');
       });
 
-      renderBackupBanner();
-      renderSummary();
-      renderEntriesList();
+      resetForm();
+      renderAll();
     }
 
-    document.addEventListener('DOMContentLoaded', init);
+    init();
   </script>
 </body>
 </html>
