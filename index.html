@@ -3,82 +3,58 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Controle Financeiro - Moto &amp; Cartões</title>
+  <title>FinanRider</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="FinanRider" />
+  <meta name="theme-color" content="#065f46" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-180.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Biblioteca SheetJS para exportação real em Excel (.xlsx) -->
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
-    body {
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .tabular-nums {
-      font-variant-numeric: tabular-nums;
-    }
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-900 min-h-screen pb-28">
-  <!-- Cabeçalho -->
   <header class="sticky top-0 z-30 bg-emerald-800 text-white shadow-md">
     <div class="max-w-3xl mx-auto px-4 py-3.5 flex items-center justify-between gap-2.5">
-      <div class="min-w-0">
-        <h1 data-i18n="appTitle" class="text-base sm:text-lg font-extrabold tracking-tight truncate">
-          Controle Financeiro - Moto &amp; Cartões
-        </h1>
-        <p data-i18n="appSub" class="text-xs text-emerald-100 truncate">
-          Moeda: Libras esterlinas (£) • Uso diário
-        </p>
+      <div class="flex items-center gap-2.5 min-w-0">
+        <img src="icon-192.png" alt="FinanRider" onerror="this.style.display='none'" class="w-9 h-9 rounded-xl object-cover shrink-0" />
+        <div class="min-w-0">
+          <h1 data-i18n="appTitle" class="text-base sm:text-lg font-extrabold tracking-tight truncate">FinanRider</h1>
+          <p data-i18n="appSub" class="text-xs text-emerald-100 truncate">Moeda: Libras esterlinas (£) • Uso diário</p>
+        </div>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
-        <!-- Seletor de idioma PT-BR / EN-GB -->
         <div class="flex items-center gap-0.5 bg-emerald-900/80 border border-emerald-500/40 rounded-xl p-0.5" role="group" aria-label="Language">
-          <button
-            type="button"
-            data-lang="pt"
-            aria-label="Português"
-            class="lang-btn px-2 py-1.5 rounded-lg text-sm leading-none transition"
-          >🇧🇷</button>
-          <button
-            type="button"
-            data-lang="en"
-            aria-label="English"
-            class="lang-btn px-2 py-1.5 rounded-lg text-sm leading-none transition"
-          >🇬🇧</button>
+          <button type="button" data-lang="pt" class="lang-btn px-2 py-1.5 rounded-lg text-sm leading-none transition">🇧🇷</button>
+          <button type="button" data-lang="en" class="lang-btn px-2 py-1.5 rounded-lg text-sm leading-none transition">🇬🇧</button>
         </div>
-        <input
-          type="month"
-          id="monthSelector"
-          aria-label="Selecionar mês"
-          class="bg-emerald-900/80 border border-emerald-500/40 text-white text-xs sm:text-sm font-semibold rounded-xl px-2 py-2 focus:outline-none focus:ring-2 focus:ring-amber-400"
-        />
+        <input type="month" id="monthSelector" class="bg-emerald-900/80 border border-emerald-500/40 text-white text-xs sm:text-sm font-semibold rounded-xl px-2 py-2" />
       </div>
     </div>
   </header>
 
   <main class="max-w-3xl mx-auto px-4 pt-4 space-y-4">
-    <!-- Banner de status de backup -->
-    <section id="backupBanner" class="rounded-2xl border p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 shadow-sm">
+    <!-- Banner de backup -->
+    <section id="backupBanner" class="rounded-2xl border p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 shadow-sm bg-white border-slate-200">
       <div class="flex items-start gap-2.5">
-        <span id="backupIcon" class="text-lg leading-none mt-0.5">☁️</span>
+        <span class="text-lg leading-none mt-0.5">☁️</span>
         <div class="text-xs sm:text-sm">
-          <p id="backupTitle" class="font-bold">Verificando backup...</p>
-          <p id="backupSubtitle" class="text-slate-600">Seus dados ficam salvos no navegador e podem ser enviados ao Google Drive.</p>
+          <p id="backupTitle" class="font-bold">Backup local ativo</p>
+          <p id="backupSubtitle" class="text-slate-600">Salvo no navegador; exporte JSON ou Excel para o Google Drive.</p>
         </div>
       </div>
-      <button
-        type="button"
-        id="openBackupModalBtn"
-        data-i18n="backupDriveBtn"
-        class="shrink-0 bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white text-xs font-semibold px-3.5 py-2.5 rounded-xl transition"
-      >
-        Backup Drive
-      </button>
+      <button type="button" id="openBackupModalBtn" class="shrink-0 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-3.5 py-2.5 rounded-xl">Backup Drive</button>
     </section>
 
-    <!-- Resumo principal -->
+    <!-- KPIs -->
     <section class="grid grid-cols-2 sm:grid-cols-4 gap-3">
       <div class="bg-white rounded-2xl p-3.5 border border-emerald-200 shadow-sm">
         <p data-i18n="income" class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Receitas</p>
@@ -98,218 +74,136 @@
       </div>
     </section>
 
-    <!-- Cofre Self Assessment (Estimativa) -->
+    <!-- Cofre Self Assessment -->
     <section class="bg-emerald-950 text-white rounded-2xl p-4 shadow-sm space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 data-i18n="cofreTitle" class="text-sm font-extrabold tracking-tight flex items-center gap-1.5">
-            🏦 Cofre Self Assessment (Estimativa)
-          </h2>
+          <h2 data-i18n="cofreTitle" class="text-sm font-extrabold">🏦 Cofre Self Assessment (Estimativa)</h2>
           <p id="taxYearLabel" class="text-[11px] text-emerald-200">Ano Fiscal UK (6 abr – 5 abr)</p>
         </div>
         <div class="flex items-center gap-2 bg-emerald-900/90 border border-emerald-700 rounded-xl px-2.5 py-1.5">
-          <label for="taxPercentInput" data-i18n="reserveLabel" class="text-[11px] font-semibold text-emerald-200">Reserva %</label>
-          <input
-            type="number"
-            id="taxPercentInput"
-            min="0"
-            max="60"
-            step="1"
-            value="20"
-            class="w-14 bg-emerald-950 border border-emerald-600 rounded-lg px-2 py-0.5 text-xs font-bold text-white text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-400"
-          />
+          <label for="taxPercentInput" class="text-[11px] font-semibold text-emerald-200">Reserva %</label>
+          <input type="number" id="taxPercentInput" min="0" max="60" value="20" class="w-14 bg-emerald-950 border border-emerald-600 rounded-lg px-2 py-0.5 text-xs font-bold text-white text-right tabular-nums" />
         </div>
       </div>
-
       <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
         <div class="bg-emerald-900/70 rounded-xl p-3 border border-emerald-800">
-          <p data-i18n="monthProfit" class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">Lucro do Mês</p>
+          <p class="text-[10px] font-bold uppercase text-emerald-300">Lucro Tributável (Mês)</p>
           <p id="taxMonthProfit" class="text-base font-extrabold tabular-nums mt-0.5">£0.00</p>
           <p id="taxMonthDeductible" class="text-[10px] text-emerald-200 tabular-nums mt-0.5">Dedutível: £0.00</p>
         </div>
         <div class="bg-amber-400/20 rounded-xl p-3 border border-amber-400/50">
-          <p data-i18n="monthCofre" class="text-[10px] font-bold uppercase tracking-wider text-amber-300">Cofre Sugerido (Mês)</p>
+          <p class="text-[10px] font-bold uppercase text-amber-300">Cofre Sugerido (Mês)</p>
           <p id="taxMonthCofre" class="text-base font-extrabold text-amber-300 tabular-nums mt-0.5">£0.00</p>
-          <p data-i18n="saveNow" class="text-[10px] text-amber-100/80 mt-0.5">Para guardar agora</p>
+          <p class="text-[10px] text-amber-100/80 mt-0.5">Exclui receitas não tributáveis</p>
         </div>
         <div class="col-span-2 sm:col-span-1 bg-emerald-900/70 rounded-xl p-3 border border-emerald-800">
-          <p data-i18n="yearCofre" class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">Acumulado Tax Year</p>
-          <p id="taxYearCofre" class="text-base font-extrabold text-white tabular-nums mt-0.5">£0.00</p>
+          <p class="text-[10px] font-bold uppercase text-emerald-300">Acumulado Tax Year</p>
+          <p id="taxYearCofre" class="text-base font-extrabold tabular-nums mt-0.5">£0.00</p>
           <p id="taxYearProfit" class="text-[10px] text-emerald-200 tabular-nums mt-0.5">Lucro ano: £0.00</p>
         </div>
       </div>
-
-      <p data-i18n="taxDisclaimer" class="text-[10px] text-emerald-200/80 leading-relaxed">
-        * Valor apenas para planejamento mensal do seu cofre. O imposto real no HMRC depende da Personal Allowance, National Insurance e eventuais outras rendas.
-      </p>
     </section>
 
-    <!-- Breakdown por categoria + gráfico SVG (sem duplicação de cartão) -->
-    <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3.5">
+    <!-- Múltiplos Cartões + Status no Mês -->
+    <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-sm font-extrabold text-slate-900">💳 Cartões de Crédito (Saldo &amp; Status no Mês)</h2>
+        <div class="flex flex-wrap gap-1.5">
+          <input type="text" id="newCardName" placeholder="Ex.: Monzo, Amex" class="rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs" />
+          <input type="number" step="0.01" id="newCardOpening" placeholder="Saldo inicial £" class="w-28 rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs tabular-nums" />
+          <button type="button" id="addCardBtn" class="bg-slate-900 text-white text-xs font-bold px-3 py-1.5 rounded-xl">+ Cartão</button>
+        </div>
+      </div>
+      <div id="cardsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+    </section>
+
+    <!-- Gráfico SVG -->
+    <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
       <div class="flex items-center justify-between">
-        <h2 data-i18n="catSummaryTitle" class="text-sm font-bold text-slate-800">Resumo por Categoria (Mês)</h2>
-        <span data-i18n="catSummarySub" class="text-xs text-slate-500">Sem duplicar cartão</span>
+        <h2 class="text-sm font-bold text-slate-800">Resumo por Categoria (Mês)</h2>
+        <span class="text-xs text-slate-500">Sem duplicar cartão</span>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
         <div class="sm:col-span-5 flex flex-col items-center justify-center">
-          <svg id="donutChart" viewBox="0 0 180 180" class="w-40 h-40" role="img" aria-label="Gráfico de despesas por categoria">
+          <svg id="donutChart" viewBox="0 0 180 180" class="w-40 h-40">
             <circle cx="90" cy="90" r="62" fill="none" stroke="#e2e8f0" stroke-width="24" />
           </svg>
           <p id="chartCenterText" class="text-xs font-bold text-slate-600 -mt-24 mb-16 tabular-nums">£0.00</p>
         </div>
         <div class="sm:col-span-7 space-y-2 text-sm">
-          <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-            <span class="flex items-center gap-2 font-medium text-slate-700">
-              <span class="w-3 h-3 rounded-full bg-emerald-600 inline-block"></span>
-              <span data-i18n="catMoto">Moto</span>
-            </span>
-            <span id="catMoto" class="font-bold tabular-nums text-slate-900">£0.00</span>
-          </div>
-          <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-            <span class="flex items-center gap-2 font-medium text-slate-700">
-              <span class="w-3 h-3 rounded-full bg-amber-500 inline-block"></span>
-              <span data-i18n="catFood">Alimentação</span>
-            </span>
-            <span id="catFood" class="font-bold tabular-nums text-slate-900">£0.00</span>
-          </div>
-          <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-            <span class="flex items-center gap-2 font-medium text-slate-700">
-              <span class="w-3 h-3 rounded-full bg-indigo-600 inline-block"></span>
-              <span data-i18n="catFixed">Despesas Fixas</span>
-            </span>
-            <span id="catFixed" class="font-bold tabular-nums text-slate-900">£0.00</span>
-          </div>
-          <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-            <span class="flex items-center gap-2 font-medium text-slate-700">
-              <span class="w-3 h-3 rounded-full bg-slate-500 inline-block"></span>
-              <span data-i18n="catOther">Outros</span>
-            </span>
-            <span id="catOther" class="font-bold tabular-nums text-slate-900">£0.00</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Indicador separado de Cartão de Crédito (não entra no anel para evitar duplicação) -->
-      <div class="rounded-xl bg-amber-50/80 border border-amber-200 p-3 space-y-1.5">
-        <div class="flex items-center justify-between text-xs">
-          <span class="font-bold text-amber-900 flex items-center gap-1.5">
-            <span class="w-2.5 h-2.5 rounded-full bg-rose-600 inline-block"></span>
-            <span data-i18n="cardShareLabel">Parcela paga no Cartão de Crédito</span>
-          </span>
-          <span id="cardShareText" class="font-extrabold text-amber-950 tabular-nums">£0.00 (0%)</span>
-        </div>
-        <div class="w-full h-2 rounded-full bg-amber-200/70 overflow-hidden">
-          <div id="cardShareBar" class="h-full bg-rose-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+          <div class="flex justify-between p-2.5 rounded-xl bg-slate-50"><span>Moto</span><span id="catMoto" class="font-bold tabular-nums">£0.00</span></div>
+          <div class="flex justify-between p-2.5 rounded-xl bg-slate-50"><span>Alimentação</span><span id="catFood" class="font-bold tabular-nums">£0.00</span></div>
+          <div class="flex justify-between p-2.5 rounded-xl bg-slate-50"><span>Despesas Fixas</span><span id="catFixed" class="font-bold tabular-nums">£0.00</span></div>
+          <div class="flex justify-between p-2.5 rounded-xl bg-slate-50"><span>Outros</span><span id="catOther" class="font-bold tabular-nums">£0.00</span></div>
         </div>
       </div>
     </section>
 
-    <!-- Formulário de registro rápido -->
-    <section id="formSection" class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+    <!-- Formulário -->
+    <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
       <div class="flex items-center justify-between mb-3">
-        <h2 id="formTitle" data-i18n="formTitle" class="text-sm sm:text-base font-extrabold text-slate-900">Novo Lançamento Rápido</h2>
-        <button
-          type="button"
-          id="cancelEditBtn"
-          data-i18n="cancelEdit"
-          class="hidden text-xs font-semibold text-rose-600 hover:underline px-2 py-1"
-        >
-          Cancelar edição
-        </button>
+        <h2 id="formTitle" class="text-sm sm:text-base font-extrabold text-slate-900">Novo Lançamento Rápido</h2>
+        <button type="button" id="cancelEditBtn" class="hidden text-xs font-semibold text-rose-600">Cancelar edição</button>
       </div>
-
       <form id="entryForm" class="space-y-3" novalidate>
         <input type="hidden" id="editId" />
-
-        <!-- Tipo: Despesa ou Receita -->
-        <div class="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            data-type="expense"
-            data-i18n="btnExpense"
-            class="type-btn py-3 rounded-xl font-bold text-sm border-2 transition bg-rose-600 text-white border-rose-600"
-          >
-            − Despesa
-          </button>
-          <button
-            type="button"
-            data-type="income"
-            data-i18n="btnIncome"
-            class="type-btn py-3 rounded-xl font-bold text-sm border-2 transition bg-white text-emerald-700 border-emerald-200"
-          >
-            + Receita
-          </button>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" data-type="expense" class="type-btn py-2.5 rounded-xl font-bold text-xs sm:text-sm border-2 bg-rose-600 text-white border-rose-600">− Despesa</button>
+          <button type="button" data-type="income" class="type-btn py-2.5 rounded-xl font-bold text-xs sm:text-sm border-2 bg-white text-emerald-700 border-emerald-200">+ Receita</button>
+          <button type="button" data-type="card_payment" class="type-btn py-2.5 rounded-xl font-bold text-xs sm:text-sm border-2 bg-white text-amber-800 border-amber-300">💳 Pagar Fatura</button>
         </div>
 
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label for="entryDate" data-i18n="labelDate" class="block text-xs font-semibold text-slate-600 mb-1">Data</label>
-            <input
-              type="date"
-              id="entryDate"
-              required
-              class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-600"
-            />
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Data</label>
+            <input type="date" id="entryDate" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-medium" />
           </div>
           <div>
-            <label for="entryAmount" data-i18n="labelAmount" class="block text-xs font-semibold text-slate-600 mb-1">Valor (£)</label>
-            <input
-              type="number"
-              id="entryAmount"
-              step="0.01"
-              min="0.01"
-              placeholder="0.00"
-              required
-              class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600"
-            />
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Valor (£)</label>
+            <input type="number" id="entryAmount" step="0.01" min="0.01" placeholder="0.00" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-bold tabular-nums" />
           </div>
         </div>
 
-        <!-- Descrição dinâmica: Texto livre para Despesa / Menu suspenso para Receita -->
         <div id="descTextWrapper">
-          <label for="entryDesc" data-i18n="labelDesc" class="block text-xs font-semibold text-slate-600 mb-1">Descrição (o que foi)</label>
-          <input
-            type="text"
-            id="entryDesc"
-            class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
-          />
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Descrição</label>
+          <input type="text" id="entryDesc" placeholder="Ex.: Mercado, Combustível, Mínimo da fatura" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
         </div>
 
         <div id="descSelectWrapper" class="hidden">
-          <label for="entryIncomeSource" data-i18n="labelIncomeSource" class="block text-xs font-semibold text-emerald-800 mb-1">Fonte da Receita</label>
-          <select
-            id="entryIncomeSource"
-            class="w-full rounded-xl border border-emerald-300 bg-emerald-50/40 px-3 py-2.5 text-sm font-semibold text-emerald-950 focus:outline-none focus:ring-2 focus:ring-emerald-600"
-          >
+          <label class="block text-xs font-semibold text-emerald-800 mb-1">Fonte da Receita</label>
+          <select id="entryIncomeSource" class="w-full rounded-xl border border-emerald-300 bg-emerald-50/40 px-3 py-2.5 text-sm font-semibold">
             <option value="Deliveroo">Deliveroo</option>
             <option value="Uber Eats">Uber Eats</option>
             <option value="Just Eat">Just Eat</option>
+            <option value="Universal Credit">Universal Credit</option>
+            <option value="Doação / Família">Doação / Família</option>
             <option value="Cleaner / Limpeza">Cleaner / Limpeza</option>
             <option value="Outro serviço">Outro serviço</option>
           </select>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <!-- Checkbox Tributável (Tax) para Receitas -->
+        <div id="taxableIncomeWrapper" class="hidden rounded-xl border border-emerald-200 bg-emerald-50/60 p-3">
+          <label class="inline-flex items-center gap-2 text-xs font-bold text-emerald-950 cursor-pointer">
+            <input type="checkbox" id="entryTaxable" checked class="w-4 h-4 rounded border-emerald-400 text-emerald-700" />
+            <span>Tributável para o Tax (desmarque para Universal Credit, presentes ou doações)</span>
+          </label>
+        </div>
+
+        <div id="expenseFieldsRow" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label for="entryCategory" data-i18n="labelCategory" class="block text-xs font-semibold text-slate-600 mb-1">Categoria</label>
-            <select
-              id="entryCategory"
-              class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
-            >
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Categoria</label>
+            <select id="entryCategory" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white">
               <option value="Moto">Moto</option>
               <option value="Alimentação">Alimentação</option>
               <option value="Despesas Fixas">Despesas Fixas</option>
-              <option value="Cartão de Crédito">Cartão de Crédito</option>
               <option value="Outros">Outros</option>
-              <option value="Receita">Receita</option>
             </select>
           </div>
           <div>
-            <label for="entryPayment" data-i18n="labelPayment" class="block text-xs font-semibold text-slate-600 mb-1">Forma de Pagamento</label>
-            <select
-              id="entryPayment"
-              class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
-            >
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Forma de Pagamento</label>
+            <select id="entryPayment" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white">
               <option value="Dinheiro/Débito">Dinheiro/Débito</option>
               <option value="Débito Direto">Débito Direto</option>
               <option value="Cartão de Crédito">Cartão de Crédito</option>
@@ -317,1151 +211,456 @@
           </div>
         </div>
 
-        <div id="cardNameWrapper" class="hidden">
-          <label for="entryCardName" data-i18n="labelCardName" class="block text-xs font-semibold text-amber-800 mb-1">Nome do Cartão (opcional)</label>
-          <input
-            type="text"
-            id="entryCardName"
-            placeholder="Ex.: Monzo, Amex, Barclaycard"
-            class="w-full rounded-xl border border-amber-300 bg-amber-50/50 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
-          />
+        <div id="cardSelectWrapper" class="hidden">
+          <label class="block text-xs font-semibold text-amber-800 mb-1">Cartão de Crédito</label>
+          <select id="entryCardId" class="w-full rounded-xl border border-amber-300 bg-amber-50/50 px-3 py-2.5 text-sm font-semibold"></select>
         </div>
 
-        <!-- Dedutibilidade Self Assessment (apenas para Despesas) -->
         <div id="deductibleWrapper" class="rounded-xl border border-slate-200 bg-slate-50 p-3 flex flex-wrap items-center justify-between gap-2">
           <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-800 cursor-pointer">
-            <input
-              type="checkbox"
-              id="entryDeductible"
-              checked
-              class="w-4 h-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-600"
-            />
-            <span data-i18n="labelDeductible">Despesa dedutível (uso no trabalho)</span>
+            <input type="checkbox" id="entryDeductible" checked class="w-4 h-4 rounded border-slate-300 text-emerald-700" />
+            <span>Despesa dedutível (uso no trabalho)</span>
           </label>
-          <div id="businessPercentWrapper" class="flex items-center gap-1.5">
-            <label for="entryBusinessPercent" data-i18n="labelWorkPct" class="text-[11px] font-semibold text-slate-600">% uso trabalho</label>
-            <input
-              type="number"
-              id="entryBusinessPercent"
-              min="1"
-              max="100"
-              value="100"
-              class="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600"
-            />
+          <div class="flex items-center gap-1.5">
+            <label for="entryBusinessPercent" class="text-[11px] font-semibold text-slate-600">% uso trabalho</label>
+            <input type="number" id="entryBusinessPercent" min="1" max="100" value="100" class="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-right tabular-nums" />
           </div>
         </div>
 
         <p id="formError" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
-
-        <button
-          type="submit"
-          id="submitBtn"
-          data-i18n="saveEntry"
-          class="w-full bg-emerald-700 hover:bg-emerald-800 active:scale-[0.99] text-white font-bold text-sm py-3.5 rounded-xl shadow-sm transition"
-        >
-          Salvar Lançamento
-        </button>
+        <button type="submit" id="submitBtn" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm py-3.5 rounded-xl">Salvar Lançamento</button>
       </form>
     </section>
 
-    <!-- Filtros -->
+    <!-- Filtros e Lista -->
     <section class="space-y-2">
       <div class="flex items-center justify-between px-1">
-        <h2 data-i18n="entriesTitle" class="text-sm font-extrabold text-slate-800">Lançamentos do Mês</h2>
+        <h2 class="text-sm font-extrabold text-slate-800">Lançamentos do Mês</h2>
         <span id="entriesCount" class="text-xs font-semibold text-slate-500">0 itens</span>
       </div>
       <div id="filterBar" class="flex gap-2 overflow-x-auto pb-1">
-        <button type="button" data-filter="Todos" data-i18n="filterAll" class="filter-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white">Todos</button>
-        <button type="button" data-filter="Moto" data-i18n="catMoto" class="filter-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200">Moto</button>
-        <button type="button" data-filter="Alimentação" data-i18n="catFood" class="filter-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200">Alimentação</button>
-        <button type="button" data-filter="Despesas Fixas" data-i18n="catFixed" class="filter-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200">Despesas Fixas</button>
-        <button type="button" data-filter="Cartão de Crédito" data-i18n="card" class="filter-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200">Cartão Crédito</button>
+        <button type="button" data-filter="Todos" class="filter-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white">Todos</button>
+        <button type="button" data-filter="Moto" class="filter-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200">Moto</button>
+        <button type="button" data-filter="Alimentação" class="filter-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200">Alimentação</button>
+        <button type="button" data-filter="Despesas Fixas" class="filter-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200">Despesas Fixas</button>
+        <button type="button" data-filter="Cartão de Crédito" class="filter-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200">Cartão Crédito</button>
       </div>
     </section>
-
-    <!-- Lista de lançamentos -->
     <section id="entriesList" class="space-y-2.5"></section>
   </main>
 
-  <!-- Barra inferior de ações rápidas -->
+  <!-- Barra inferior -->
   <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 px-3 py-2.5">
     <div class="max-w-3xl mx-auto grid grid-cols-3 gap-2">
-      <button
-        type="button"
-        id="exportJsonBtn"
-        data-i18n="backupJson"
-        class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold py-2.5 px-2 rounded-xl transition truncate"
-      >
-        Backup JSON
-      </button>
-      <button
-        type="button"
-        id="exportExcelBtn"
-        data-i18n="exportExcel"
-        class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold py-2.5 px-2 rounded-xl transition truncate"
-      >
-        Excel (.xlsx)
-      </button>
-      <button
-        type="button"
-        id="copySummaryBtn"
-        data-i18n="copySummary"
-        class="bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold py-2.5 px-2 rounded-xl transition truncate"
-      >
-        Copiar Resumo
-      </button>
+      <button type="button" id="exportJsonBtn" class="bg-slate-900 text-white text-xs font-bold py-2.5 px-2 rounded-xl">Backup JSON</button>
+      <button type="button" id="exportExcelBtn" class="bg-emerald-700 text-white text-xs font-bold py-2.5 px-2 rounded-xl">Excel (.xlsx)</button>
+      <button type="button" id="copySummaryBtn" class="bg-amber-500 text-slate-950 text-xs font-bold py-2.5 px-2 rounded-xl">Copiar Resumo</button>
     </div>
   </nav>
 
-  <!-- Modal de Backup / Google Drive / Importar -->
-  <div id="backupModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+  <!-- Modal Backup -->
+  <div id="backupModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-lg rounded-3xl p-5 shadow-2xl space-y-4">
       <div class="flex items-center justify-between">
-        <h3 data-i18n="modalTitle" class="text-base font-extrabold text-slate-900">Backup &amp; Google Drive</h3>
-        <button type="button" id="closeBackupModalBtn" class="text-slate-500 hover:text-slate-900 font-bold px-2 py-1">✕</button>
+        <h3 class="text-base font-extrabold">Backup &amp; Google Drive</h3>
+        <button type="button" id="closeBackupModalBtn" class="text-slate-500 font-bold px-2 py-1">✕</button>
       </div>
-
-      <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 text-xs sm:text-sm text-emerald-950 space-y-1.5">
-        <p data-i18n="modalStepsTitle" class="font-bold">Como salvar no Google Drive em 2 passos:</p>
-        <ol class="list-decimal list-inside space-y-1 text-emerald-900">
-          <li data-i18n="modalStep1">Toque em Backup JSON (para restaurar no app) ou Excel (.xlsx) com abas.</li>
-          <li data-i18n="modalStep2">No compartilhamento do celular, envie o arquivo para o Google Drive.</li>
-        </ol>
+      <div class="grid grid-cols-3 gap-2">
+        <button type="button" id="modalExportJsonBtn" class="bg-slate-900 text-white text-xs font-bold py-3 rounded-xl">JSON</button>
+        <button type="button" id="modalExportExcelBtn" class="bg-emerald-700 text-white text-xs font-bold py-3 rounded-xl">Excel</button>
+        <button type="button" id="modalExportCsvBtn" class="bg-slate-100 text-slate-800 text-xs font-bold py-3 rounded-xl border">CSV</button>
       </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-        <button
-          type="button"
-          id="modalExportJsonBtn"
-          data-i18n="backupJson"
-          class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold py-3 px-3 rounded-xl"
-        >
-          Backup JSON
-        </button>
-        <button
-          type="button"
-          id="modalExportExcelBtn"
-          data-i18n="exportExcel"
-          class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold py-3 px-3 rounded-xl"
-        >
-          Excel (.xlsx)
-        </button>
-        <button
-          type="button"
-          id="modalExportCsvBtn"
-          data-i18n="exportCsv"
-          class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold py-3 px-3 rounded-xl border border-slate-200"
-        >
-          CSV (Sheets)
-        </button>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Restaurar Backup JSON</label>
+        <input type="file" id="importJsonInput" accept=".json,application/json" class="block w-full text-xs" />
       </div>
-
-      <div class="border-t border-slate-200 pt-3 space-y-2">
-        <label for="importJsonInput" data-i18n="restoreJson" class="block text-xs font-bold text-slate-700">
-          Restaurar Backup JSON
-        </label>
-        <input
-          type="file"
-          id="importJsonInput"
-          accept=".json,application/json"
-          class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-slate-100 file:text-slate-800 hover:file:bg-slate-200"
-        />
-      </div>
-
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
-        <a
-          href="https://docs.google.com/spreadsheets/"
-          target="_blank"
-          rel="noopener noreferrer"
-          data-i18n="openSheets"
-          class="text-xs font-bold text-emerald-700 hover:underline py-2"
-        >
-          Abrir Google Sheets ↗
-        </a>
-        <button
-          type="button"
-          id="clearAllBtn"
-          data-i18n="clearLocal"
-          class="text-xs font-bold text-rose-600 hover:bg-rose-50 px-3 py-2 rounded-xl"
-        >
-          Limpar dados locais
-        </button>
+      <div class="flex justify-between items-center pt-2 border-t">
+        <a href="https://docs.google.com/spreadsheets/" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-emerald-700">Abrir Google Sheets ↗</a>
+        <button type="button" id="clearAllBtn" class="text-xs font-bold text-rose-600">Limpar dados locais</button>
       </div>
     </div>
   </div>
 
-  <!-- Toast de feedback -->
   <div id="toast" class="fixed top-16 inset-x-0 z-50 pointer-events-none flex justify-center px-4 hidden">
     <div id="toastMsg" class="bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg"></div>
   </div>
 
   <script>
     const STORAGE_KEY = 'cf_moto_cartoes_entries_v1';
-    const BACKUP_META_KEY = 'cf_moto_cartoes_last_backup_v1';
+    const CARDS_KEY = 'finanrider_cards_v1';
     const TAX_SETTINGS_KEY = 'cf_moto_cartoes_tax_settings_v1';
     const LANG_KEY = 'cf_moto_cartoes_lang_v1';
 
-    const INCOME_SOURCES = [
-      'Deliveroo',
-      'Uber Eats',
-      'Just Eat',
-      'Cleaner / Limpeza',
-      'Outro serviço'
-    ];
+    let currentType = 'expense';
+    let currentFilter = 'Todos';
+    let currentLang = localStorage.getItem(LANG_KEY) || 'pt';
 
-    const I18N = {
-      pt: {
-        appTitle: 'Controle Financeiro - Moto & Cartões',
-        appSub: 'Moeda: Libras esterlinas (£) • Uso diário',
-        backupDriveBtn: 'Backup Drive',
-        income: 'Receitas',
-        expense: 'Despesas',
-        balance: 'Saldo',
-        card: 'Cartão Crédito',
-        cofreTitle: '🏦 Cofre Self Assessment (Estimativa)',
-        reserveLabel: 'Reserva %',
-        monthProfit: 'Lucro do Mês',
-        monthCofre: 'Cofre Sugerido (Mês)',
-        saveNow: 'Para guardar agora',
-        yearCofre: 'Acumulado Tax Year',
-        taxDisclaimer: '* Valor apenas para planejamento mensal do seu cofre. O imposto real no HMRC depende da Personal Allowance, National Insurance e eventuais outras rendas.',
-        catSummaryTitle: 'Resumo por Categoria (Mês)',
-        catSummarySub: 'Sem duplicar cartão',
-        catMoto: 'Moto',
-        catFood: 'Alimentação',
-        catFixed: 'Despesas Fixas',
-        catOther: 'Outros',
-        cardShareLabel: 'Parcela paga no Cartão de Crédito',
-        formTitle: 'Novo Lançamento Rápido',
-        editTitle: 'Editar Lançamento',
-        cancelEdit: 'Cancelar edição',
-        btnExpense: '− Despesa',
-        btnIncome: '+ Receita',
-        labelDate: 'Data',
-        labelAmount: 'Valor (£)',
-        labelDesc: 'Descrição (o que foi)',
-        descPlaceholder: 'Ex.: Combustível, Almoço, Mercado, Oficina, Seguro',
-        labelIncomeSource: 'Fonte da Receita',
-        labelCategory: 'Categoria',
-        labelPayment: 'Forma de Pagamento',
-        labelCardName: 'Nome do Cartão (opcional)',
-        labelDeductible: 'Despesa dedutível (uso no trabalho)',
-        labelWorkPct: '% uso trabalho',
-        saveEntry: 'Salvar Lançamento',
-        updateEntry: 'Atualizar Lançamento',
-        entriesTitle: 'Lançamentos do Mês',
-        filterAll: 'Todos',
-        backupJson: 'Backup JSON',
-        exportExcel: 'Excel (.xlsx)',
-        exportCsv: 'CSV (Sheets)',
-        copySummary: 'Copiar Resumo',
-        modalTitle: 'Backup & Google Drive',
-        modalStepsTitle: 'Como salvar no Google Drive em 2 passos:',
-        modalStep1: 'Toque em Backup JSON (para restaurar no app) ou Excel (.xlsx) com abas.',
-        modalStep2: 'No compartilhamento do celular, envie o arquivo para o Google Drive.',
-        restoreJson: 'Restaurar Backup JSON',
-        openSheets: 'Abrir Google Sheets ↗',
-        clearLocal: 'Limpar dados locais',
-        itemSingular: 'item',
-        itemPlural: 'itens',
-        deductiblePrefix: 'Dedutível',
-        yearProfitPrefix: 'Lucro ano',
-        taxYearPrefix: 'Ano Fiscal UK',
-        editBtn: 'Editar',
-        deleteBtn: 'Excluir',
-        noEntries: 'Nenhum lançamento encontrado para este filtro em',
-        confirmDelete: 'Deseja excluir este lançamento?',
-        confirmClear: 'Apagar TODOS os lançamentos salvos neste navegador? Faça um Backup JSON antes!',
-        errorRequired: 'Preencha data, valor maior que zero e descrição.',
-        toastSaved: 'Lançamento salvo!',
-        toastUpdated: 'Lançamento atualizado!',
-        toastDeleted: 'Lançamento excluído.',
-        toastCleared: 'Dados locais apagados.',
-        toastCopied: 'Resumo copiado!',
-        toastJson: 'Backup JSON baixado!',
-        toastCsv: 'CSV baixado!',
-        toastExcel: 'Arquivo Excel (.xlsx) baixado!',
-        toastRestored: 'Backup restaurado com sucesso!',
-        toastInvalidJson: 'Arquivo JSON inválido.',
-        toastReadError: 'Erro ao ler o arquivo JSON.',
-        backupNoneTitle: 'Nenhum backup no Google Drive registrado ainda',
-        backupNoneSub: 'Exporte um JSON ou Excel para proteger seus lançamentos caso troque de aparelho.',
-        backupOldTitle: 'Último backup há mais de 7 dias',
-        backupOldSub: 'Recomendado atualizar seu arquivo no Google Drive.',
-        backupOkTitle: 'Backup recente',
-        backupOkSub: 'Salvo automaticamente no navegador e exportado recentemente.',
-        catLabels: {
-          Moto: 'Moto',
-          Alimentação: 'Alimentação',
-          'Despesas Fixas': 'Despesas Fixas',
-          'Cartão de Crédito': 'Cartão de Crédito',
-          Outros: 'Outros',
-          Receita: 'Receita'
-        },
-        payLabels: {
-          'Dinheiro/Débito': 'Dinheiro/Débito',
-          'Débito Direto': 'Débito Direto',
-          'Cartão de Crédito': 'Cartão de Crédito'
-        },
-        sourceLabels: {
-          Deliveroo: 'Deliveroo',
-          'Uber Eats': 'Uber Eats',
-          'Just Eat': 'Just Eat',
-          'Cleaner / Limpeza': 'Cleaner / Limpeza',
-          'Outro serviço': 'Outro serviço'
-        }
-      },
-      en: {
-        appTitle: 'Finance Tracker - Moto & Cards',
-        appSub: 'Currency: British Pound (£) • Daily use',
-        backupDriveBtn: 'Drive Backup',
-        income: 'Income',
-        expense: 'Expenses',
-        balance: 'Balance',
-        card: 'Credit Card',
-        cofreTitle: '🏦 Self Assessment Pot (Estimate)',
-        reserveLabel: 'Reserve %',
-        monthProfit: 'Monthly Profit',
-        monthCofre: 'Suggested Pot (Month)',
-        saveNow: 'Set aside now',
-        yearCofre: 'Tax Year Pot Total',
-        taxDisclaimer: '* Planning estimate only. Actual HMRC tax depends on Personal Allowance, National Insurance and other income.',
-        catSummaryTitle: 'Category Breakdown (Month)',
-        catSummarySub: 'No card duplication',
-        catMoto: 'Motorbike',
-        catFood: 'Food',
-        catFixed: 'Fixed Bills',
-        catOther: 'Other',
-        cardShareLabel: 'Paid by Credit Card',
-        formTitle: 'Quick Entry',
-        editTitle: 'Edit Entry',
-        cancelEdit: 'Cancel edit',
-        btnExpense: '− Expense',
-        btnIncome: '+ Income',
-        labelDate: 'Date',
-        labelAmount: 'Amount (£)',
-        labelDesc: 'Description (what was it)',
-        descPlaceholder: 'e.g. Fuel, Lunch, Groceries, Service, Insurance',
-        labelIncomeSource: 'Income Source',
-        labelCategory: 'Category',
-        labelPayment: 'Payment Method',
-        labelCardName: 'Card Name (optional)',
-        labelDeductible: 'Tax-deductible (work use)',
-        labelWorkPct: '% work use',
-        saveEntry: 'Save Entry',
-        updateEntry: 'Update Entry',
-        entriesTitle: 'Monthly Entries',
-        filterAll: 'All',
-        backupJson: 'JSON Backup',
-        exportExcel: 'Excel (.xlsx)',
-        exportCsv: 'CSV (Sheets)',
-        copySummary: 'Copy Summary',
-        modalTitle: 'Backup & Google Drive',
-        modalStepsTitle: 'How to save to Google Drive in 2 steps:',
-        modalStep1: 'Tap JSON Backup (to restore in app) or Excel (.xlsx) with sheets.',
-        modalStep2: 'In the share menu, send the file to Google Drive.',
-        restoreJson: 'Restore JSON Backup',
-        openSheets: 'Open Google Sheets ↗',
-        clearLocal: 'Clear local data',
-        itemSingular: 'item',
-        itemPlural: 'items',
-        deductiblePrefix: 'Deductible',
-        yearProfitPrefix: 'Year profit',
-        taxYearPrefix: 'UK Tax Year',
-        editBtn: 'Edit',
-        deleteBtn: 'Delete',
-        noEntries: 'No entries found for this filter in',
-        confirmDelete: 'Delete this entry?',
-        confirmClear: 'Erase ALL local entries? Export a JSON Backup first!',
-        errorRequired: 'Please fill in date, amount above zero and description.',
-        toastSaved: 'Entry saved!',
-        toastUpdated: 'Entry updated!',
-        toastDeleted: 'Entry deleted.',
-        toastCleared: 'Local data cleared.',
-        toastCopied: 'Summary copied!',
-        toastJson: 'JSON backup downloaded!',
-        toastCsv: 'CSV downloaded!',
-        toastExcel: 'Excel (.xlsx) downloaded!',
-        toastRestored: 'Backup restored!',
-        toastInvalidJson: 'Invalid JSON file.',
-        toastReadError: 'Failed to read JSON file.',
-        backupNoneTitle: 'No Google Drive backup recorded yet',
-        backupNoneSub: 'Export JSON or Excel to protect your data if you switch devices.',
-        backupOldTitle: 'Last backup is over 7 days old',
-        backupOldSub: 'Recommended to update your Google Drive file.',
-        backupOkTitle: 'Recent backup',
-        backupOkSub: 'Saved locally and exported recently.',
-        catLabels: {
-          Moto: 'Motorbike',
-          Alimentação: 'Food',
-          'Despesas Fixas': 'Fixed Bills',
-          'Cartão de Crédito': 'Credit Card',
-          Outros: 'Other',
-          Receita: 'Income'
-        },
-        payLabels: {
-          'Dinheiro/Débito': 'Cash/Debit',
-          'Débito Direto': 'Direct Debit',
-          'Cartão de Crédito': 'Credit Card'
-        },
-        sourceLabels: {
-          Deliveroo: 'Deliveroo',
-          'Uber Eats': 'Uber Eats',
-          'Just Eat': 'Just Eat',
-          'Cleaner / Limpeza': 'Cleaner / Cleaning',
-          'Outro serviço': 'Other service'
-        }
-      }
+    const fmt = v => '£' + Number(v || 0).toFixed(2);
+    const toast = msg => {
+      const el = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.add('hidden'), 2400);
     };
-
-    let entries = [];
-    let activeType = 'expense';
-    let activeFilter = 'Todos';
-    let selectedMonth = getCurrentMonth();
-    let taxReservePercent = 20;
-    let currentLang = 'pt';
-
-    const gbpFormatter = new Intl.NumberFormat('en-GB', {
-      style: 'currency',
-      currency: 'GBP',
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    });
-
-    function t(key) {
-      return I18N[currentLang][key] || I18N.pt[key] || key;
-    }
-
-    function getCurrentMonth() {
-      const now = new Date();
-      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-    }
-
-    function getTodayISO() {
-      const now = new Date();
-      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-    }
-
-    function getTaxYearBounds(ymStr) {
-      const [yStr, mStr] = ymStr.split('-');
-      const year = parseInt(yStr, 10);
-      const month = parseInt(mStr, 10);
-      const startYear = month >= 4 ? year : year - 1;
-      return {
-        start: `${startYear}-04-06`,
-        end: `${startYear + 1}-04-05`,
-        label: `${startYear}/${startYear + 1}`
-      };
-    }
-
-    function getDeductibleAmount(entry) {
-      if (entry.type !== 'expense') return 0;
-      const val = Number(entry.amount) || 0;
-      const isDeductible = entry.deductible === true || (entry.deductible === undefined && entry.category === 'Moto');
-      if (!isDeductible) return 0;
-      const pct = entry.businessPercent !== undefined ? Math.max(0, Math.min(100, Number(entry.businessPercent) || 0)) : 100;
-      return val * (pct / 100);
-    }
-
-    function showToast(message) {
-      const toast = document.getElementById('toast');
-      document.getElementById('toastMsg').textContent = message;
-      toast.classList.remove('hidden');
-      clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => toast.classList.add('hidden'), 2800);
-    }
-
-    function loadLang() {
-      const saved = localStorage.getItem(LANG_KEY);
-      currentLang = saved === 'en' ? 'en' : 'pt';
-    }
-
-    function applyLanguage(lang) {
-      currentLang = lang === 'en' ? 'en' : 'pt';
-      localStorage.setItem(LANG_KEY, currentLang);
-      document.documentElement.lang = currentLang === 'en' ? 'en-GB' : 'pt-BR';
-      document.title = t('appTitle');
-
-      document.querySelectorAll('.lang-btn').forEach((btn) => {
-        const active = btn.dataset.lang === currentLang;
-        btn.className = active
-          ? 'lang-btn px-2 py-1.5 rounded-lg text-sm leading-none bg-white/25 ring-1 ring-amber-300 transition'
-          : 'lang-btn px-2 py-1.5 rounded-lg text-sm leading-none opacity-60 hover:opacity-100 transition';
-      });
-
-      document.querySelectorAll('[data-i18n]').forEach((el) => {
-        const key = el.dataset.i18n;
-        if (I18N[currentLang][key]) el.textContent = I18N[currentLang][key];
-      });
-
-      document.getElementById('entryDesc').placeholder = t('descPlaceholder');
-
-      // Traduz opções visíveis mantendo values internos intactos
-      const catSelect = document.getElementById('entryCategory');
-      Array.from(catSelect.options).forEach((opt) => {
-        if (I18N[currentLang].catLabels[opt.value]) opt.textContent = I18N[currentLang].catLabels[opt.value];
-      });
-
-      const paySelect = document.getElementById('entryPayment');
-      Array.from(paySelect.options).forEach((opt) => {
-        if (I18N[currentLang].payLabels[opt.value]) opt.textContent = I18N[currentLang].payLabels[opt.value];
-      });
-
-      const srcSelect = document.getElementById('entryIncomeSource');
-      Array.from(srcSelect.options).forEach((opt) => {
-        if (I18N[currentLang].sourceLabels[opt.value]) opt.textContent = I18N[currentLang].sourceLabels[opt.value];
-      });
-
-      const isEditing = Boolean(document.getElementById('editId').value);
-      document.getElementById('formTitle').textContent = isEditing ? t('editTitle') : t('formTitle');
-      document.getElementById('submitBtn').textContent = isEditing ? t('updateEntry') : t('saveEntry');
-
-      renderAll();
-    }
-
-    function loadTaxSettings() {
-      try {
-        const raw = localStorage.getItem(TAX_SETTINGS_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && typeof parsed.reservePercent === 'number') {
-            taxReservePercent = Math.max(0, Math.min(60, parsed.reservePercent));
-          }
-        }
-      } catch (_) {
-        taxReservePercent = 20;
-      }
-      document.getElementById('taxPercentInput').value = taxReservePercent;
-    }
-
-    function saveTaxSettings() {
-      try {
-        localStorage.setItem(TAX_SETTINGS_KEY, JSON.stringify({ reservePercent: taxReservePercent }));
-      } catch (err) {
-        console.error(err);
-      }
-    }
 
     function loadEntries() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { return []; }
+    }
+    function saveEntries(list) { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); }
+
+    function loadCards() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) {
-            entries = parsed;
-            return;
-          }
-        }
-        const day19 = `${getTodayISO().slice(0, 7)}-19`;
-        entries = [
-          { id: 'demo-1', date: day19, type: 'income', description: 'Deliveroo', category: 'Receita', paymentMethod: 'Dinheiro/Débito', cardName: '', amount: 165.00, deductible: false, businessPercent: 0 },
-          { id: 'demo-2', date: day19, type: 'expense', description: 'Combustível', category: 'Moto', paymentMethod: 'Dinheiro/Débito', cardName: '', amount: 10.00, deductible: true, businessPercent: 100 }
-        ];
-        saveEntries();
-      } catch (err) {
-        console.error(err);
-        entries = [];
-      }
+        const raw = JSON.parse(localStorage.getItem(CARDS_KEY) || 'null');
+        if (Array.isArray(raw) && raw.length) return raw;
+      } catch {}
+      const def = [{ id: 'card_main', name: 'Cartão Principal', openingBalance: 0 }];
+      localStorage.setItem(CARDS_KEY, JSON.stringify(def));
+      return def;
+    }
+    function saveCards(list) { localStorage.setItem(CARDS_KEY, JSON.stringify(list)); }
+
+    function loadTaxPct() {
+      const n = Number(localStorage.getItem(TAX_SETTINGS_KEY));
+      return Number.isFinite(n) ? n : 20;
     }
 
-    function saveEntries() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
-      } catch (err) {
-        console.error(err);
+    function calcCardDebt(cardId, entries) {
+      const cards = loadCards();
+      const card = cards.find(c => c.id === cardId);
+      let debt = Number(card?.openingBalance || 0);
+      for (const e of entries) {
+        if (e.cardId !== cardId) continue;
+        if (e.type === 'expense' && e.payment === 'Cartão de Crédito') debt += Number(e.amount || 0);
+        if (e.type === 'card_payment') debt -= Number(e.amount || 0);
       }
+      return Math.max(0, debt);
     }
 
-    function recordBackupTimestamp() {
-      localStorage.setItem(BACKUP_META_KEY, new Date().toISOString());
-      renderBackupBanner();
-    }
-
-    function renderBackupBanner() {
-      const banner = document.getElementById('backupBanner');
-      const title = document.getElementById('backupTitle');
-      const subtitle = document.getElementById('backupSubtitle');
-      const icon = document.getElementById('backupIcon');
-      const lastBackup = localStorage.getItem(BACKUP_META_KEY);
-
-      if (!lastBackup) {
-        banner.className = 'rounded-2xl border border-amber-300 bg-amber-50 p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 shadow-sm';
-        icon.textContent = '⚠️';
-        title.textContent = t('backupNoneTitle');
-        subtitle.textContent = t('backupNoneSub');
-        return;
-      }
-
-      const dateObj = new Date(lastBackup);
-      const formatted = dateObj.toLocaleString(currentLang === 'en' ? 'en-GB' : 'pt-BR', {
-        day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
+    function setType(type) {
+      currentType = type;
+      document.querySelectorAll('.type-btn').forEach(btn => {
+        const active = btn.dataset.type === type;
+        btn.className = 'type-btn py-2.5 rounded-xl font-bold text-xs sm:text-sm border-2 transition ' + (
+          active
+            ? (type === 'income' ? 'bg-emerald-600 text-white border-emerald-600'
+              : type === 'card_payment' ? 'bg-amber-500 text-slate-950 border-amber-500'
+              : 'bg-rose-600 text-white border-rose-600')
+            : 'bg-white text-slate-700 border-slate-200'
+        );
       });
-      const hoursAgo = (Date.now() - dateObj.getTime()) / (1000 * 60 * 60);
+      document.getElementById('descTextWrapper').classList.toggle('hidden', type === 'income');
+      document.getElementById('descSelectWrapper').classList.toggle('hidden', type !== 'income');
+      document.getElementById('taxableIncomeWrapper').classList.toggle('hidden', type !== 'income');
+      document.getElementById('expenseFieldsRow').classList.toggle('hidden', type !== 'expense');
+      document.getElementById('deductibleWrapper').classList.toggle('hidden', type !== 'expense');
+      toggleCardField();
+    }
 
-      if (hoursAgo > 168) {
-        banner.className = 'rounded-2xl border border-amber-300 bg-amber-50 p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 shadow-sm';
-        icon.textContent = '⏰';
-        title.textContent = `${t('backupOldTitle')} (${formatted})`;
-        subtitle.textContent = t('backupOldSub');
-      } else {
-        banner.className = 'rounded-2xl border border-emerald-200 bg-emerald-50 p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 shadow-sm';
-        icon.textContent = '✅';
-        title.textContent = `${t('backupOkTitle')}: ${formatted}`;
-        subtitle.textContent = t('backupOkSub');
+    function toggleCardField() {
+      const pay = document.getElementById('entryPayment').value;
+      const show = currentType === 'card_payment' || (currentType === 'expense' && pay === 'Cartão de Crédito');
+      document.getElementById('cardSelectWrapper').classList.toggle('hidden', !show);
+    }
+
+    function populateCardSelect() {
+      const cards = loadCards();
+      const sel = document.getElementById('entryCardId');
+      const prev = sel.value;
+      sel.innerHTML = cards.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+      if (prev && cards.some(c => c.id === prev)) sel.value = prev;
+    }
+
+    function getTaxYearRange(monthStr) {
+      const [y, m] = monthStr.split('-').map(Number);
+      const startYear = m >= 4 ? y : y - 1;
+      return { start: `${startYear}-04`, end: `${startYear + 1}-04`, label: `Ano Fiscal UK (${startYear}–${String(startYear + 1).slice(-2)})` };
+    }
+
+    function renderDonut(values) {
+      const svg = document.getElementById('donutChart');
+      const total = values.reduce((a, b) => a + b.val, 0);
+      document.getElementById('chartCenterText').textContent = fmt(total);
+      const r = 62, c = 2 * Math.PI * r;
+      let offset = 0;
+      svg.innerHTML = '<circle cx="90" cy="90" r="62" fill="none" stroke="#e2e8f0" stroke-width="24" />';
+      if (!total) return;
+      for (const item of values) {
+        if (item.val <= 0) continue;
+        const len = (item.val / total) * c;
+        svg.innerHTML += `<circle cx="90" cy="90" r="${r}" fill="none" stroke="${item.color}" stroke-width="24" stroke-dasharray="${len} ${c}" stroke-dashoffset="${-offset}" transform="rotate(-90 90 90)" />`;
+        offset += len;
       }
     }
 
-    function getMonthEntries() {
-      return entries
-        .filter((e) => e.date && e.date.startsWith(selectedMonth))
-        .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-    }
+    function render() {
+      populateCardSelect();
+      const month = document.getElementById('monthSelector').value;
+      const entries = loadEntries();
+      const cards = loadCards();
+      const taxPct = loadTaxPct();
 
-    function renderSummary() {
-      const monthEntries = getMonthEntries();
-
-      let income = 0;
-      let expense = 0;
-      let deductibleMonth = 0;
-      let cardTotal = 0;
-      let motoTotal = 0;
-      let foodTotal = 0;
-      let fixedTotal = 0;
-      let otherTotal = 0;
+      const monthEntries = entries.filter(e => e.date.startsWith(month));
+      let incomeAll = 0, taxableIncome = 0, expenseAll = 0, cardPaymentsMonth = 0, deductibleMonth = 0;
+      const cats = { Moto: 0, Alimentação: 0, 'Despesas Fixas': 0, Outros: 0 };
 
       for (const e of monthEntries) {
-        const val = Number(e.amount) || 0;
+        const amt = Number(e.amount || 0);
         if (e.type === 'income') {
-          income += val;
-        } else {
-          expense += val;
-          deductibleMonth += getDeductibleAmount(e);
-          if (e.paymentMethod === 'Cartão de Crédito' || e.category === 'Cartão de Crédito') {
-            cardTotal += val;
-          }
-          if (e.category === 'Moto') motoTotal += val;
-          else if (e.category === 'Alimentação') foodTotal += val;
-          else if (e.category === 'Despesas Fixas') fixedTotal += val;
-          else otherTotal += val;
+          incomeAll += amt;
+          if (e.taxable !== false) taxableIncome += amt;
+        } else if (e.type === 'expense') {
+          expenseAll += amt;
+          if (cats[e.category] !== undefined) cats[e.category] += amt;
+          else cats.Outros += amt;
+          if (e.deductible) deductibleMonth += amt * (Number(e.businessPercent || 100) / 100);
+        } else if (e.type === 'card_payment') {
+          cardPaymentsMonth += amt;
         }
       }
 
-      const balance = income - expense;
+      const totalCardDebt = cards.reduce((s, c) => s + calcCardDebt(c.id, entries), 0);
+      const balance = incomeAll - expenseAll - cardPaymentsMonth;
+      const monthProfit = Math.max(0, taxableIncome - deductibleMonth);
+      const monthCofre = monthProfit * (taxPct / 100);
 
-      document.getElementById('sumIncome').textContent = gbpFormatter.format(income);
-      document.getElementById('sumExpense').textContent = gbpFormatter.format(expense);
-      const balanceEl = document.getElementById('sumBalance');
-      balanceEl.textContent = gbpFormatter.format(balance);
-      balanceEl.className = `text-lg sm:text-xl font-extrabold tabular-nums mt-1 ${balance >= 0 ? 'text-emerald-700' : 'text-rose-700'}`;
-      document.getElementById('sumCard').textContent = gbpFormatter.format(cardTotal);
-
-      document.getElementById('catMoto').textContent = gbpFormatter.format(motoTotal);
-      document.getElementById('catFood').textContent = gbpFormatter.format(foodTotal);
-      document.getElementById('catFixed').textContent = gbpFormatter.format(fixedTotal);
-      document.getElementById('catOther').textContent = gbpFormatter.format(otherTotal);
-
-      // Barra de uso do cartão (separada do anel para evitar duplicação)
-      const cardPct = expense > 0 ? Math.min(100, Math.round((cardTotal / expense) * 100)) : 0;
-      document.getElementById('cardShareText').textContent = `${gbpFormatter.format(cardTotal)} (${cardPct}%)`;
-      document.getElementById('cardShareBar').style.width = `${cardPct}%`;
-
-      renderDonutChart([
-        { value: motoTotal, color: '#059669' },
-        { value: foodTotal, color: '#f59e0b' },
-        { value: fixedTotal, color: '#4f46e5' },
-        { value: otherTotal, color: '#64748b' }
-      ], expense);
-
-      // Cofre Self Assessment
-      const monthProfit = Math.max(0, income - deductibleMonth);
-      const monthCofre = monthProfit * (taxReservePercent / 100);
-
-      const bounds = getTaxYearBounds(selectedMonth);
-      let yearIncome = 0;
-      let yearDeductible = 0;
+      // Tax year
+      const ty = getTaxYearRange(month);
+      document.getElementById('taxYearLabel').textContent = ty.label;
+      let tyIncome = 0, tyDed = 0;
       for (const e of entries) {
-        if (e.date && e.date >= bounds.start && e.date <= bounds.end) {
-          if (e.type === 'income') yearIncome += Number(e.amount) || 0;
-          else yearDeductible += getDeductibleAmount(e);
+        const ym = e.date.slice(0, 7);
+        if (ym >= ty.start && ym <= ty.end) {
+          if (e.type === 'income' && e.taxable !== false) tyIncome += Number(e.amount || 0);
+          if (e.type === 'expense' && e.deductible) tyDed += Number(e.amount || 0) * (Number(e.businessPercent || 100) / 100);
         }
       }
-      const yearProfit = Math.max(0, yearIncome - yearDeductible);
-      const yearCofre = yearProfit * (taxReservePercent / 100);
+      const tyProfit = Math.max(0, tyIncome - tyDed);
+      const tyCofre = tyProfit * (taxPct / 100);
 
-      document.getElementById('taxYearLabel').textContent = `${t('taxYearPrefix')} ${bounds.label} (${bounds.start} – ${bounds.end})`;
-      document.getElementById('taxMonthProfit').textContent = gbpFormatter.format(monthProfit);
-      document.getElementById('taxMonthDeductible').textContent = `${t('deductiblePrefix')}: ${gbpFormatter.format(deductibleMonth)}`;
-      document.getElementById('taxMonthCofre').textContent = gbpFormatter.format(monthCofre);
-      document.getElementById('taxYearCofre').textContent = gbpFormatter.format(yearCofre);
-      document.getElementById('taxYearProfit').textContent = `${t('yearProfitPrefix')}: ${gbpFormatter.format(yearProfit)}`;
-    }
+      document.getElementById('sumIncome').textContent = fmt(incomeAll);
+      document.getElementById('sumExpense').textContent = fmt(expenseAll);
+      document.getElementById('sumBalance').textContent = fmt(balance);
+      document.getElementById('sumCard').textContent = fmt(totalCardDebt);
 
-    function renderDonutChart(segments, totalExpense) {
-      const svg = document.getElementById('donutChart');
-      document.getElementById('chartCenterText').textContent = gbpFormatter.format(totalExpense);
+      document.getElementById('taxMonthProfit').textContent = fmt(monthProfit);
+      document.getElementById('taxMonthDeductible').textContent = `Dedutível: ${fmt(deductibleMonth)}`;
+      document.getElementById('taxMonthCofre').textContent = fmt(monthCofre);
+      document.getElementById('taxYearCofre').textContent = fmt(tyCofre);
+      document.getElementById('taxYearProfit').textContent = `Lucro ano: ${fmt(tyProfit)}`;
 
-      const radius = 62;
-      const circumference = 2 * Math.PI * radius;
+      document.getElementById('catMoto').textContent = fmt(cats.Moto);
+      document.getElementById('catFood').textContent = fmt(cats.Alimentação);
+      document.getElementById('catFixed').textContent = fmt(cats['Despesas Fixas']);
+      document.getElementById('catOther').textContent = fmt(cats.Outros);
+      renderDonut([
+        { val: cats.Moto, color: '#059669' },
+        { val: cats.Alimentação, color: '#f59e0b' },
+        { val: cats['Despesas Fixas'], color: '#4f46e5' },
+        { val: cats.Outros, color: '#64748b' }
+      ]);
 
-      if (totalExpense <= 0) {
-        svg.innerHTML = `<circle cx="90" cy="90" r="${radius}" fill="none" stroke="#e2e8f0" stroke-width="24" />`;
-        return;
-      }
-
-      let offset = 0;
-      const circles = segments
-        .filter((s) => s.value > 0)
-        .map((s) => {
-          const length = (s.value / totalExpense) * circumference;
-          const circle = `<circle cx="90" cy="90" r="${radius}" fill="none" stroke="${s.color}" stroke-width="24"
-            stroke-dasharray="${length} ${circumference}" stroke-dashoffset="${-offset}" transform="rotate(-90 90 90)" />`;
-          offset += length;
-          return circle;
-        });
-
-      svg.innerHTML = circles.join('');
-    }
-
-    function renderEntriesList() {
-      const list = document.getElementById('entriesList');
-      const countEl = document.getElementById('entriesCount');
-      const monthEntries = getMonthEntries();
-
-      const filtered = monthEntries.filter((e) => {
-        if (activeFilter === 'Todos') return true;
-        if (activeFilter === 'Cartão de Crédito') {
-          return e.paymentMethod === 'Cartão de Crédito' || e.category === 'Cartão de Crédito';
-        }
-        return e.category === activeFilter;
-      });
-
-      countEl.textContent = `${filtered.length} ${filtered.length === 1 ? t('itemSingular') : t('itemPlural')}`;
-
-      if (filtered.length === 0) {
-        list.innerHTML = `
-          <div class="bg-white rounded-2xl p-6 border border-dashed border-slate-300 text-center text-sm text-slate-500">
-            ${escapeHtml(t('noEntries'))} <strong>${escapeHtml(selectedMonth)}</strong>.
+      // Cards UI
+      document.getElementById('cardsGrid').innerHTML = cards.map(c => {
+        const debt = calcCardDebt(c.id, entries);
+        const paidMonth = monthEntries.filter(e => e.type === 'card_payment' && e.cardId === c.id).reduce((s, e) => s + Number(e.amount || 0), 0);
+        let badge = '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800">Em aberto</span>';
+        if (debt === 0 && paidMonth > 0) badge = '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Pago no mês</span>';
+        else if (debt === 0) badge = '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Quitado</span>';
+        else if (paidMonth > 0) badge = '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">Parcial no mês</span>';
+        return `
+          <div class="border border-slate-200 rounded-xl p-3 bg-slate-50">
+            <div class="flex items-center justify-between">
+              <strong class="text-sm">${c.name}</strong>
+              ${badge}
+            </div>
+            <div class="text-lg font-extrabold tabular-nums mt-1">${fmt(debt)}</div>
+            <div class="text-[11px] text-slate-500">Pago no mês: ${fmt(paidMonth)} • Inicial: ${fmt(c.openingBalance)}</div>
           </div>
         `;
-        return;
-      }
+      }).join('');
 
-      list.innerHTML = filtered
-        .map((e) => {
-          const isIncome = e.type === 'income';
-          const isCard = e.paymentMethod === 'Cartão de Crédito';
-          const payLabel = I18N[currentLang].payLabels[e.paymentMethod] || e.paymentMethod || '';
-          const catLabel = I18N[currentLang].catLabels[e.category] || e.category;
-          const descLabel = isIncome && I18N[currentLang].sourceLabels[e.description]
-            ? I18N[currentLang].sourceLabels[e.description]
-            : e.description;
-
-          const cardBadge = isCard
-            ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900">💳 ${escapeHtml(e.cardName || t('card'))}</span>`
-            : `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-700">${escapeHtml(payLabel)}</span>`;
-
-          const isDeductible = !isIncome && (e.deductible === true || (e.deductible === undefined && e.category === 'Moto'));
-          const taxBadge = isDeductible
-            ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Tax ${e.businessPercent ?? 100}%</span>`
-            : '';
-
-          return `
-            <article class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm flex items-start justify-between gap-3">
-              <div class="min-w-0 space-y-1">
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <span class="text-xs font-bold text-slate-500 tabular-nums">${escapeHtml(e.date)}</span>
-                  <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold ${
-                    isIncome ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-900 text-white'
-                  }">${escapeHtml(catLabel)}</span>
-                  ${!isIncome ? cardBadge : ''}
-                  ${taxBadge}
-                </div>
-                <p class="text-sm font-bold text-slate-900 break-words">${escapeHtml(descLabel)}</p>
-              </div>
-              <div class="flex flex-col items-end gap-2 shrink-0">
-                <span class="text-sm sm:text-base font-extrabold tabular-nums ${isIncome ? 'text-emerald-700' : 'text-rose-700'}">
-                  ${isIncome ? '+' : '−'}${gbpFormatter.format(Number(e.amount) || 0)}
-                </span>
-                <div class="flex items-center gap-1.5">
-                  <button type="button" onclick="startEdit('${escapeHtml(e.id)}')" class="text-xs font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg">${t('editBtn')}</button>
-                  <button type="button" onclick="deleteEntry('${escapeHtml(e.id)}')" class="text-xs font-semibold text-rose-700 hover:bg-rose-50 px-2.5 py-1 rounded-lg">${t('deleteBtn')}</button>
-                </div>
-              </div>
-            </article>
-          `;
-        })
-        .join('');
-    }
-
-    function escapeHtml(str) {
-      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    }
-
-    function setActiveType(type) {
-      activeType = type;
-      document.querySelectorAll('.type-btn').forEach((btn) => {
-        const isSelected = btn.dataset.type === type;
-        if (btn.dataset.type === 'expense') {
-          btn.className = isSelected
-            ? 'type-btn py-3 rounded-xl font-bold text-sm border-2 transition bg-rose-600 text-white border-rose-600'
-            : 'type-btn py-3 rounded-xl font-bold text-sm border-2 transition bg-white text-rose-700 border-rose-200';
-        } else {
-          btn.className = isSelected
-            ? 'type-btn py-3 rounded-xl font-bold text-sm border-2 transition bg-emerald-700 text-white border-emerald-700'
-            : 'type-btn py-3 rounded-xl font-bold text-sm border-2 transition bg-white text-emerald-700 border-emerald-200';
-        }
+      // Lista
+      const filtered = monthEntries.filter(e => {
+        if (currentFilter === 'Todos') return true;
+        if (currentFilter === 'Cartão de Crédito') return e.payment === 'Cartão de Crédito' || e.type === 'card_payment';
+        return e.category === currentFilter;
       });
+      document.getElementById('entriesCount').textContent = `${filtered.length} ${filtered.length === 1 ? 'item' : 'itens'}`;
 
-      const categorySelect = document.getElementById('entryCategory');
-      const descTextWrapper = document.getElementById('descTextWrapper');
-      const descSelectWrapper = document.getElementById('descSelectWrapper');
-      const deductibleWrapper = document.getElementById('deductibleWrapper');
-
-      if (type === 'income') {
-        categorySelect.value = 'Receita';
-        descTextWrapper.classList.add('hidden');
-        descSelectWrapper.classList.remove('hidden');
-        deductibleWrapper.classList.add('hidden');
-      } else {
-        if (categorySelect.value === 'Receita') categorySelect.value = 'Moto';
-        descTextWrapper.classList.remove('hidden');
-        descSelectWrapper.classList.add('hidden');
-        deductibleWrapper.classList.remove('hidden');
-      }
-      toggleCardNameField();
+      document.getElementById('entriesList').innerHTML = filtered.slice().reverse().map(e => {
+        const isInc = e.type === 'income';
+        const isPay = e.type === 'card_payment';
+        const cardName = cards.find(c => c.id === e.cardId)?.name || '';
+        const taxBadge = isInc
+          ? (e.taxable !== false
+              ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Tax</span>'
+              : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700">Non-tax</span>')
+          : '';
+        return `
+          <div class="bg-white rounded-2xl p-3.5 border border-slate-200 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <strong class="text-sm truncate">${e.desc}</strong>
+                ${taxBadge}
+                ${isPay ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900">Abate Fatura</span>' : ''}
+              </div>
+              <p class="text-xs text-slate-500">${e.date} • ${cardName || e.payment || e.category}</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="font-extrabold tabular-nums text-sm ${isInc ? 'text-emerald-700' : isPay ? 'text-amber-700' : 'text-rose-700'}">
+                ${isInc ? '+' : '-'}${fmt(e.amount)}
+              </span>
+              <button type="button" onclick="deleteEntry('${e.id}')" class="text-xs font-bold text-rose-600 px-2 py-1 rounded-lg hover:bg-rose-50">✕</button>
+            </div>
+          </div>
+        `;
+      }).join('') || '<p class="text-xs text-slate-500 text-center py-6">Nenhum lançamento neste mês.</p>';
     }
 
-    function toggleCardNameField() {
-      const payment = document.getElementById('entryPayment').value;
-      const category = document.getElementById('entryCategory').value;
-      const wrapper = document.getElementById('cardNameWrapper');
-      if (activeType === 'expense' && (payment === 'Cartão de Crédito' || category === 'Cartão de Crédito')) {
-        wrapper.classList.remove('hidden');
-      } else {
-        wrapper.classList.add('hidden');
-      }
-    }
+    document.getElementById('addCardBtn').addEventListener('click', () => {
+      const name = document.getElementById('newCardName').value.trim();
+      const opening = Number(document.getElementById('newCardOpening').value || 0);
+      if (!name) return;
+      const cards = loadCards();
+      cards.push({ id: 'card_' + Date.now(), name, openingBalance: opening });
+      saveCards(cards);
+      document.getElementById('newCardName').value = '';
+      document.getElementById('newCardOpening').value = '';
+      toast('Cartão adicionado!');
+      render();
+    });
 
-    function toggleBusinessPercentField() {
-      const checked = document.getElementById('entryDeductible').checked;
-      document.getElementById('businessPercentWrapper').classList.toggle('hidden', !checked);
-    }
+    document.querySelectorAll('.type-btn').forEach(b => b.addEventListener('click', () => setType(b.dataset.type)));
+    document.getElementById('entryPayment').addEventListener('change', toggleCardField);
+    document.getElementById('monthSelector').addEventListener('change', render);
+    document.getElementById('taxPercentInput').addEventListener('change', e => {
+      localStorage.setItem(TAX_SETTINGS_KEY, e.target.value);
+      render();
+    });
 
-    function resetForm() {
-      document.getElementById('editId').value = '';
-      document.getElementById('entryDate').value = getTodayISO();
-      document.getElementById('entryAmount').value = '';
-      document.getElementById('entryDesc').value = '';
-      document.getElementById('entryIncomeSource').value = INCOME_SOURCES[0];
-      document.getElementById('entryCategory').value = 'Moto';
-      document.getElementById('entryPayment').value = 'Dinheiro/Débito';
-      document.getElementById('entryCardName').value = '';
-      document.getElementById('entryDeductible').checked = true;
-      document.getElementById('entryBusinessPercent').value = '100';
-      document.getElementById('formTitle').textContent = t('formTitle');
-      document.getElementById('submitBtn').textContent = t('saveEntry');
-      document.getElementById('cancelEditBtn').classList.add('hidden');
-      document.getElementById('formError').classList.add('hidden');
-      setActiveType('expense');
-      toggleBusinessPercentField();
-    }
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentFilter = btn.dataset.filter;
+        document.querySelectorAll('.filter-btn').forEach(x => {
+          const act = x === btn;
+          x.className = 'filter-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold ' + (act ? 'bg-slate-900 text-white' : 'bg-white text-slate-700 border border-slate-200');
+        });
+        render();
+      });
+    });
 
-    window.startEdit = function (id) {
-      const entry = entries.find((e) => e.id === id);
-      if (!entry) return;
-      document.getElementById('editId').value = entry.id;
-      document.getElementById('entryDate').value = entry.date || getTodayISO();
-      document.getElementById('entryAmount').value = Number(entry.amount || 0).toFixed(2);
-      setActiveType(entry.type || 'expense');
-      if (entry.type === 'income') {
-        document.getElementById('entryIncomeSource').value = INCOME_SOURCES.includes(entry.description) ? entry.description : 'Outro serviço';
-      } else {
-        document.getElementById('entryDesc').value = entry.description || '';
-      }
-      document.getElementById('entryCategory').value = entry.category || (entry.type === 'income' ? 'Receita' : 'Moto');
-      document.getElementById('entryPayment').value = entry.paymentMethod || 'Dinheiro/Débito';
-      document.getElementById('entryCardName').value = entry.cardName || '';
-      const isDed = entry.deductible === true || (entry.deductible === undefined && entry.category === 'Moto');
-      document.getElementById('entryDeductible').checked = isDed;
-      document.getElementById('entryBusinessPercent').value = entry.businessPercent !== undefined ? entry.businessPercent : 100;
-      toggleCardNameField();
-      toggleBusinessPercentField();
-      document.getElementById('formTitle').textContent = t('editTitle');
-      document.getElementById('submitBtn').textContent = t('updateEntry');
-      document.getElementById('cancelEditBtn').classList.remove('hidden');
-      document.getElementById('formSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    };
-
-    window.deleteEntry = function (id) {
-      if (!confirm(t('confirmDelete'))) return;
-      entries = entries.filter((e) => e.id !== id);
-      saveEntries();
-      renderAll();
-      showToast(t('toastDeleted'));
-    };
-
-    function handleFormSubmit(ev) {
-      ev.preventDefault();
-      const errorEl = document.getElementById('formError');
-      errorEl.classList.add('hidden');
-
-      const editId = document.getElementById('editId').value;
+    document.getElementById('entryForm').addEventListener('submit', e => {
+      e.preventDefault();
       const date = document.getElementById('entryDate').value;
-      const amount = parseFloat(document.getElementById('entryAmount').value);
-      const description = activeType === 'income'
+      const amount = Number(document.getElementById('entryAmount').value);
+      const desc = currentType === 'income'
         ? document.getElementById('entryIncomeSource').value
         : document.getElementById('entryDesc').value.trim();
-      const category = document.getElementById('entryCategory').value;
-      const paymentMethod = activeType === 'income' ? 'Dinheiro/Débito' : document.getElementById('entryPayment').value;
-      const cardName = activeType === 'expense' ? document.getElementById('entryCardName').value.trim() : '';
-      const deductible = activeType === 'expense' ? document.getElementById('entryDeductible').checked : false;
-      const businessPercent = deductible
-        ? Math.max(1, Math.min(100, parseInt(document.getElementById('entryBusinessPercent').value, 10) || 100))
-        : 0;
-
-      if (!date || isNaN(amount) || amount <= 0 || !description) {
-        errorEl.textContent = t('errorRequired');
-        errorEl.classList.remove('hidden');
+      const err = document.getElementById('formError');
+      if (!date || !amount || amount <= 0 || !desc) {
+        err.textContent = 'Preencha data, valor maior que zero e descrição.';
+        err.classList.remove('hidden');
         return;
       }
+      err.classList.add('hidden');
+      const entries = loadEntries();
+      entries.push({
+        id: 'e_' + Date.now(),
+        type: currentType,
+        date,
+        desc,
+        amount,
+        category: currentType === 'income' ? 'Receita' : currentType === 'card_payment' ? 'Cartão de Crédito' : document.getElementById('entryCategory').value,
+        payment: currentType === 'card_payment' ? 'Cartão de Crédito' : document.getElementById('entryPayment').value,
+        cardId: (currentType === 'card_payment' || document.getElementById('entryPayment').value === 'Cartão de Crédito') ? document.getElementById('entryCardId').value : null,
+        taxable: currentType === 'income' ? document.getElementById('entryTaxable').checked : false,
+        deductible: currentType === 'expense' ? document.getElementById('entryDeductible').checked : false,
+        businessPercent: Number(document.getElementById('entryBusinessPercent').value || 100)
+      });
+      saveEntries(entries);
+      document.getElementById('entryAmount').value = '';
+      document.getElementById('entryDesc').value = '';
+      toast('Lançamento salvo!');
+      render();
+    });
 
-      const payload = {
-        id: editId || `id-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        date, type: activeType, description, category, paymentMethod, cardName,
-        amount: Math.round(amount * 100) / 100,
-        deductible, businessPercent
-      };
+    window.deleteEntry = id => {
+      saveEntries(loadEntries().filter(e => e.id !== id));
+      toast('Lançamento excluído.');
+      render();
+    };
 
-      if (editId) {
-        const idx = entries.findIndex((e) => e.id === editId);
-        if (idx !== -1) entries[idx] = payload;
-        showToast(t('toastUpdated'));
-      } else {
-        entries.push(payload);
-        showToast(t('toastSaved'));
-      }
-
-      saveEntries();
-      selectedMonth = date.slice(0, 7);
-      document.getElementById('monthSelector').value = selectedMonth;
-      resetForm();
-      renderAll();
-    }
-
-    function downloadBlob(content, filename, mimeType) {
-      const blob = new Blob([content], { type: mimeType });
-      const url = URL.createObjectURL(blob);
+    // Exportações
+    function downloadBlob(blob, name) {
       const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
       a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
     }
-
-    function exportJson() {
-      downloadBlob(JSON.stringify({ exportedAt: new Date().toISOString(), taxReservePercent, entries }, null, 2), `backup-controle-financeiro-${getTodayISO()}.json`, 'application/json');
-      recordBackupTimestamp();
-      showToast(t('toastJson'));
-    }
-
-    function exportCsv() {
-      const header = ['Data', 'Tipo', 'Categoria', 'Descrição', 'Pagamento', 'Cartão', 'Dedutível', '% Trabalho', 'Valor (£)', 'Valor Dedutível (£)'];
-      const rows = entries.slice().sort((a, b) => (a.date || '').localeCompare(b.date || '')).map((e) => {
-        const isDed = e.type === 'expense' && (e.deductible === true || (e.deductible === undefined && e.category === 'Moto'));
-        return [
-          e.date, e.type === 'income' ? 'Receita' : 'Despesa', e.category,
-          `"${String(e.description || '').replace(/"/g, '""')}"`, e.paymentMethod || '',
-          `"${String(e.cardName || '').replace(/"/g, '""')}"`, isDed ? 'Sim' : 'Não',
-          isDed ? (e.businessPercent ?? 100) : 0, (Number(e.amount) || 0).toFixed(2),
-          getDeductibleAmount(e).toFixed(2)
-        ].join(',');
-      });
-      downloadBlob('\uFEFF' + [header.join(','), ...rows].join('\n'), `controle-financeiro-${getTodayISO()}.csv`, 'text/csv;charset=utf-8;');
-      recordBackupTimestamp();
-      showToast(t('toastCsv'));
-    }
-
-    function exportExcel() {
-      if (typeof XLSX === 'undefined') {
-        showToast(t('toastCsv'));
-        exportCsv();
-        return;
-      }
-      const sorted = entries.slice().sort((a, b) => (a.date || '').localeCompare(b.date || ''));
-      const lancamentosData = sorted.map((e) => {
-        const isDed = e.type === 'expense' && (e.deductible === true || (e.deductible === undefined && e.category === 'Moto'));
-        return {
-          Data: e.date, Tipo: e.type === 'income' ? 'Receita' : 'Despesa', Categoria: e.category,
-          Descricao: e.description, Pagamento: e.paymentMethod || '', Cartao: e.cardName || '',
-          Dedutivel: isDed ? 'Sim' : 'Não', Uso_Trabalho_Pct: isDed ? (e.businessPercent ?? 100) : 0,
-          Valor_GBP: Number(e.amount) || 0, Dedutivel_GBP: Math.round(getDeductibleAmount(e) * 100) / 100
-        };
-      });
-      const bounds = getTaxYearBounds(selectedMonth);
-      let yearInc = 0, yearExp = 0, yearDed = 0;
-      for (const e of entries) {
-        if (e.date >= bounds.start && e.date <= bounds.end) {
-          if (e.type === 'income') yearInc += Number(e.amount) || 0;
-          else { yearExp += Number(e.amount) || 0; yearDed += getDeductibleAmount(e); }
-        }
-      }
-      const yearProfit = Math.max(0, yearInc - yearDed);
-      const resumoData = [
-        { Item: 'Ano Fiscal UK', Valor: `${bounds.label} (${bounds.start} a ${bounds.end})` },
-        { Item: 'Total Receitas (£)', Valor: Math.round(yearInc * 100) / 100 },
-        { Item: 'Total Despesas (£)', Valor: Math.round(yearExp * 100) / 100 },
-        { Item: 'Despesas Dedutíveis (£)', Valor: Math.round(yearDed * 100) / 100 },
-        { Item: 'Lucro Tributável Estimado (£)', Valor: Math.round(yearProfit * 100) / 100 },
-        { Item: 'Percentual Cofre (%)', Valor: taxReservePercent },
-        { Item: 'Cofre Sugerido (£)', Valor: Math.round(yearProfit * (taxReservePercent / 100) * 100) / 100 }
-      ];
-      const cofreData = [
-        { Configuracao: 'Percentual de Reserva Padrão (%)', Valor: taxReservePercent },
-        { Configuracao: 'Exportado em', Valor: new Date().toLocaleString('pt-BR') },
-        { Configuracao: 'Total de Lançamentos', Valor: entries.length }
-      ];
+    const exportJson = () => { downloadBlob(new Blob([JSON.stringify({ entries: loadEntries(), cards: loadCards() }, null, 2)], { type: 'application/json' }), 'finanrider-backup.json'); toast('Backup JSON baixado!'); };
+    const exportCsv = () => {
+      const rows = loadEntries();
+      const hdr = ['id','date','type','desc','amount','category','payment','cardId','taxable','deductible'];
+      const csv = [hdr.join(','), ...rows.map(r => hdr.map(k => JSON.stringify(r[k] ?? '')).join(','))].join('\n');
+      downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), 'finanrider.csv');
+      toast('CSV baixado!');
+    };
+    const exportExcel = () => {
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(lancamentosData), 'Lançamentos');
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(resumoData), 'Resumo Fiscal');
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(cofreData), 'Cofre');
-      XLSX.writeFile(wb, `controle-financeiro-${getTodayISO()}.xlsx`);
-      recordBackupTimestamp();
-      showToast(t('toastExcel'));
-    }
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(loadEntries()), 'Lancamentos');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(loadCards()), 'Cartoes');
+      XLSX.writeFile(wb, 'finanrider.xlsx');
+      toast('Excel (.xlsx) baixado!');
+    };
 
-    function importJson(file) {
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function (ev) {
+    document.getElementById('exportJsonBtn').addEventListener('click', exportJson);
+    document.getElementById('modalExportJsonBtn').addEventListener('click', exportJson);
+    document.getElementById('exportExcelBtn').addEventListener('click', exportExcel);
+    document.getElementById('modalExportExcelBtn').addEventListener('click', exportExcel);
+    document.getElementById('modalExportCsvBtn').addEventListener('click', exportCsv);
+
+    document.getElementById('copySummaryBtn').addEventListener('click', () => {
+      const txt = `FinanRider (${document.getElementById('monthSelector').value}) — Receitas: ${document.getElementById('sumIncome').textContent} | Despesas: ${document.getElementById('sumExpense').textContent} | Saldo: ${document.getElementById('sumBalance').textContent} | Cartões: ${document.getElementById('sumCard').textContent}`;
+      navigator.clipboard?.writeText(txt);
+      toast('Resumo copiado!');
+    });
+
+    const modal = document.getElementById('backupModal');
+    document.getElementById('openBackupModalBtn').addEventListener('click', () => modal.classList.remove('hidden'));
+    document.getElementById('closeBackupModalBtn').addEventListener('click', () => modal.classList.add('hidden'));
+
+    document.getElementById('importJsonInput').addEventListener('change', e => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
         try {
-          const parsed = JSON.parse(ev.target.result);
-          const importedEntries = Array.isArray(parsed) ? parsed : parsed.entries;
-          if (!Array.isArray(importedEntries)) { showToast(t('toastInvalidJson')); return; }
-          entries = importedEntries;
-          if (parsed && typeof parsed.taxReservePercent === 'number') {
-            taxReservePercent = parsed.taxReservePercent;
-            document.getElementById('taxPercentInput').value = taxReservePercent;
-            saveTaxSettings();
-          }
-          saveEntries();
-          renderAll();
-          document.getElementById('backupModal').classList.add('hidden');
-          showToast(t('toastRestored'));
-        } catch (_) {
-          showToast(t('toastReadError'));
-        }
+          const data = JSON.parse(r.result);
+          if (Array.isArray(data.entries)) saveEntries(data.entries);
+          if (Array.isArray(data.cards)) saveCards(data.cards);
+          toast('Backup restaurado!');
+          modal.classList.add('hidden');
+          render();
+        } catch { toast('JSON inválido.'); }
       };
-      reader.readAsText(file);
-    }
+      r.readAsText(f);
+    });
 
-    function copySummary() {
-      const monthEntries = getMonthEntries();
-      let income = 0, expense = 0, card = 0, ded = 0;
-      for (const e of monthEntries) {
-        const v = Number(e.amount) || 0;
-        if (e.type === 'income') income += v;
-        else { expense += v; ded += getDeductibleAmount(e); if (e.paymentMethod === 'Cartão de Crédito' || e.category === 'Cartão de Crédito') card += v; }
+    document.getElementById('clearAllBtn').addEventListener('click', () => {
+      if (confirm('Apagar todos os dados locais? Faça backup antes!')) {
+        localStorage.removeItem(STORAGE_KEY);
+        toast('Dados apagados.');
+        render();
       }
-      const profit = Math.max(0, income - ded);
-      const cofre = profit * (taxReservePercent / 100);
-      const text = [
-        `${t('appTitle')} (${selectedMonth})`,
-        `${t('income')}: ${gbpFormatter.format(income)}`,
-        `${t('expense')}: ${gbpFormatter.format(expense)}`,
-        `${t('balance')}: ${gbpFormatter.format(income - expense)}`,
-        `${t('card')}: ${gbpFormatter.format(card)}`,
-        `${t('monthProfit')}: ${gbpFormatter.format(profit)}`,
-        `${t('monthCofre')} (${taxReservePercent}%): ${gbpFormatter.format(cofre)}`
-      ].join('\n');
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(() => showToast(t('toastCopied')));
-      }
-    }
+    });
 
-    function renderAll() {
-      renderSummary();
-      renderEntriesList();
-      renderBackupBanner();
-    }
-
-    function init() {
-      loadLang();
-      loadTaxSettings();
-      loadEntries();
-
-      document.querySelectorAll('.lang-btn').forEach((btn) => {
-        btn.addEventListener('click', () => applyLanguage(btn.dataset.lang));
-      });
-
-      const monthInput = document.getElementById('monthSelector');
-      monthInput.value = selectedMonth;
-      monthInput.addEventListener('change', (e) => {
-        selectedMonth = e.target.value || getCurrentMonth();
-        renderAll();
-      });
-
-      document.getElementById('taxPercentInput').addEventListener('input', (e) => {
-        const val = parseFloat(e.target.value);
-        taxReservePercent = isNaN(val) ? 20 : Math.max(0, Math.min(60, val));
-        saveTaxSettings();
-        renderSummary();
-      });
-
-      document.querySelectorAll('.type-btn').forEach((btn) => {
-        btn.addEventListener('click', () => setActiveType(btn.dataset.type));
-      });
-
-      document.getElementById('entryPayment').addEventListener('change', toggleCardNameField);
-      document.getElementById('entryCategory').addEventListener('change', () => {
-        const cat = document.getElementById('entryCategory').value;
-        document.getElementById('entryDeductible').checked = (cat === 'Moto');
-        toggleCardNameField();
-        toggleBusinessPercentField();
-      });
-      document.getElementById('entryDeductible').addEventListener('change', toggleBusinessPercentField);
-
-      document.getElementById('entryForm').addEventListener('submit', handleFormSubmit);
-      document.getElementById('cancelEditBtn').addEventListener('click', resetForm);
-
-      document.querySelectorAll('.filter-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          activeFilter = btn.dataset.filter;
-          document.querySelectorAll('.filter-btn').forEach((b) => {
-            b.className = b.dataset.filter === activeFilter
-              ? 'filter-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white'
-              : 'filter-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200';
-          });
-          renderEntriesList();
-        });
-      });
-
-      document.getElementById('exportJsonBtn').addEventListener('click', exportJson);
-      document.getElementById('exportExcelBtn').addEventListener('click', exportExcel);
-      document.getElementById('copySummaryBtn').addEventListener('click', copySummary);
-
-      const modal = document.getElementById('backupModal');
-      document.getElementById('openBackupModalBtn').addEventListener('click', () => modal.classList.remove('hidden'));
-      document.getElementById('closeBackupModalBtn').addEventListener('click', () => modal.classList.add('hidden'));
-      document.getElementById('modalExportJsonBtn').addEventListener('click', exportJson);
-      document.getElementById('modalExportExcelBtn').addEventListener('click', exportExcel);
-      document.getElementById('modalExportCsvBtn').addEventListener('click', exportCsv);
-      document.getElementById('importJsonInput').addEventListener('change', (e) => importJson(e.target.files[0]));
-      document.getElementById('clearAllBtn').addEventListener('click', () => {
-        if (!confirm(t('confirmClear'))) return;
-        entries = [];
-        saveEntries();
-        renderAll();
-        modal.classList.add('hidden');
-        showToast(t('toastCleared'));
-      });
-
-      resetForm();
-      applyLanguage(currentLang);
-    }
-
-    init();
+    const now = new Date();
+    document.getElementById('monthSelector').value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    document.getElementById('entryDate').value = now.toISOString().slice(0, 10);
+    document.getElementById('taxPercentInput').value = loadTaxPct();
+    setType('expense');
+    render();
   </script>
 </body>
 </html>
