@@ -115,6 +115,7 @@
           </div>
         </div>
       </div>
+
       <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
         <div class="bg-emerald-900/70 rounded-xl p-3 border border-emerald-800">
           <p data-i18n="taxProfitMonth" class="text-[10px] font-bold uppercase text-emerald-300">Lucro Tributável (Mês)</p>
@@ -150,6 +151,12 @@
           <p id="baseMonthlyTarget" class="text-sm font-extrabold text-amber-300 tabular-nums mt-0.5">£117.65</p>
           <p id="allowanceStatusNote" class="text-[10px] text-emerald-100/90 tabular-nums">Margem PA restante: £12,570.00</p>
         </div>
+      </div>
+
+      <!-- Leitura simples para separar o dinheiro -->
+      <div class="bg-emerald-900/60 border border-emerald-700/60 rounded-xl px-3 py-2.5 space-y-1 text-xs">
+        <p id="vaultSimpleGuide" class="font-semibold text-amber-200 tabular-nums"></p>
+        <p id="vaultAllowanceBanner" class="text-[11px] text-emerald-100/90 tabular-nums"></p>
       </div>
     </section>
 
@@ -386,6 +393,8 @@
         estTaxPrefix: 'Tax est. (26%)',
         paRemainingPrefix: 'Margem PA restante',
         paExceededNote: 'Acima de £12,570 no ano real',
+        vaultWithinPa: 'Dentro da faixa isenta de £12,570 — o que guardar hoje vira colchão/emergência.',
+        vaultOverPa: 'Passou de £12,570 no ano — mantenha a meta de HMRC travada no cofre.',
         cardsTitle: '💳 Cartões de Crédito (Remanescente ant. & Status)',
         addCard: '+ Cartão',
         catSummaryTitle: 'Resumo por Categoria (Mês)',
@@ -466,6 +475,8 @@
         estTaxPrefix: 'Est. tax (26%)',
         paRemainingPrefix: 'PA headroom left',
         paExceededNote: 'Above £12,570 in actual year',
+        vaultWithinPa: 'Within the £12,570 tax-free allowance — saving now builds an emergency cushion.',
+        vaultOverPa: 'Over £12,570 this year — keep the HMRC target locked in the vault.',
         cardsTitle: '💳 Credit Cards (Prev. remaining & Status)',
         addCard: '+ Card',
         catSummaryTitle: 'Category Breakdown (Month)',
@@ -896,6 +907,15 @@
       document.getElementById('allowanceStatusNote').textContent = tyProfit > PERSONAL_ALLOWANCE
         ? `${t('paExceededNote')} (+${fmt(tyProfit - PERSONAL_ALLOWANCE)})`
         : `${t('paRemainingPrefix')}: ${fmt(paLeft)}`;
+
+      const estTaxShare = Math.min(monthCofre, baseEst.monthlyTarget);
+      const emergencyShare = Math.max(0, monthCofre - estTaxShare);
+      document.getElementById('vaultSimpleGuide').textContent = currentLang === 'en'
+        ? `Move now: ${fmt(monthCofre)} → HMRC target ~${fmt(estTaxShare)} • Emergency pot ~${fmt(emergencyShare)}`
+        : `Separar hoje: ${fmt(monthCofre)} → Meta HMRC ~${fmt(estTaxShare)} • Emergência ~${fmt(emergencyShare)}`;
+      document.getElementById('vaultAllowanceBanner').textContent = tyProfit > PERSONAL_ALLOWANCE
+        ? t('vaultOverPa')
+        : t('vaultWithinPa');
 
       document.getElementById('sumIncome').textContent = fmt(incomeAll);
       document.getElementById('sumExpense').textContent = fmt(expenseAll);
