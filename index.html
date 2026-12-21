@@ -23,8 +23,24 @@
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
         <div class="inline-flex rounded-xl bg-emerald-950/70 p-0.5 border border-emerald-500/40 shrink-0">
-          <button type="button" data-lang="pt" class="lang-btn whitespace-nowrap px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white text-emerald-950">🇧🇷 PT</button>
-          <button type="button" data-lang="en" class="lang-btn whitespace-nowrap px-2.5 py-1.5 rounded-lg text-xs font-bold text-emerald-100">🇬🇧 EN</button>
+          <button type="button" data-lang="pt" class="lang-btn inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white text-emerald-950">
+            <svg class="w-4 h-3 rounded-[2px] shrink-0" viewBox="0 0 24 16" aria-hidden="true">
+              <rect width="24" height="16" fill="#009b3a"/>
+              <polygon points="12,2 22,8 12,14 2,8" fill="#ffdf00"/>
+              <circle cx="12" cy="8" r="3.4" fill="#002776"/>
+            </svg>
+            <span>PT</span>
+          </button>
+          <button type="button" data-lang="en" class="lang-btn inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 rounded-lg text-xs font-bold text-emerald-100">
+            <svg class="w-4 h-3 rounded-[2px] shrink-0" viewBox="0 0 24 16" aria-hidden="true">
+              <rect width="24" height="16" fill="#012169"/>
+              <path d="M0,0 L24,16 M24,0 L0,16" stroke="#fff" stroke-width="3.2"/>
+              <path d="M0,0 L24,16 M24,0 L0,16" stroke="#c8102e" stroke-width="1.6"/>
+              <path d="M12,0 V16 M0,8 H24" stroke="#fff" stroke-width="5"/>
+              <path d="M12,0 V16 M0,8 H24" stroke="#c8102e" stroke-width="2.8"/>
+            </svg>
+            <span>EN</span>
+          </button>
         </div>
         <input type="month" id="monthSelector" class="bg-emerald-900/80 border border-emerald-500/40 text-white text-xs sm:text-sm font-semibold rounded-xl px-2 py-2" />
       </div>
@@ -108,7 +124,7 @@
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 data-i18n="cardsTitle" class="text-sm font-extrabold text-slate-900">💳 Cartões de Crédito (Remanescente ant. &amp; Status)</h2>
         <div class="flex flex-wrap gap-1.5">
-          <input type="text" id="newCardName" placeholder="Capital One, Amex..." class="rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs" />
+          <input type="text" id="newCardName" placeholder="Capital One, Amex, Barclays..." class="rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs" />
           <input type="number" step="0.01" id="newCardOpening" placeholder="Remanescente £" class="w-32 rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs tabular-nums" />
           <button type="button" id="addCardBtn" data-i18n="addCard" class="bg-slate-900 text-white text-xs font-bold px-3 py-1.5 rounded-xl">+ Cartão</button>
         </div>
@@ -351,6 +367,7 @@
         statusPaid: 'Pago no mês',
         statusClear: 'Quitado',
         editRemBtn: 'Remanescente',
+        deleteCardBtn: 'Excluir',
         taxLabel: 'Taxável',
         exemptLabel: 'Isento',
         deductiblePrefix: 'Dedutível',
@@ -417,6 +434,7 @@
         statusPaid: 'Paid month',
         statusClear: 'Cleared',
         editRemBtn: 'Prev. bal',
+        deleteCardBtn: 'Delete',
         taxLabel: 'Taxable',
         exemptLabel: 'Exempt',
         deductiblePrefix: 'Deductible',
@@ -443,9 +461,10 @@
     const t = key => (I18N[currentLang] && I18N[currentLang][key]) || I18N.pt[key] || key;
 
     const CARD_BADGES = {
-      'capital one': { flag: '🛑', cls: 'bg-red-950 text-red-100 border-red-700' },
+      'capital one': { flag: '🟠', cls: 'bg-orange-600 text-white border-orange-700' },
       'amex': { flag: '🔷', cls: 'bg-blue-900 text-blue-50 border-blue-700' },
-      'klarna': { flag: '🩷', cls: 'bg-pink-950 text-pink-100 border-pink-700' }
+      'klarna': { flag: '🩷', cls: 'bg-pink-950 text-pink-100 border-pink-700' },
+      'barclays': { flag: '💠', cls: 'bg-cyan-900 text-cyan-50 border-cyan-700' }
     };
 
     const getCardBadge = name => {
@@ -518,10 +537,9 @@
       });
       document.querySelectorAll('.lang-btn').forEach(btn => {
         const active = btn.dataset.lang === currentLang;
-        const flag = btn.dataset.lang === 'pt' ? '🇧🇷' : '🇬🇧';
-        const code = btn.dataset.lang.toUpperCase();
-        btn.innerHTML = `<span class="mr-1">${flag}</span>${code}`;
-        btn.className = 'lang-btn whitespace-nowrap px-2.5 py-1.5 rounded-lg text-xs font-bold ' + (active ? 'bg-white text-emerald-950' : 'text-emerald-100');
+        btn.classList.toggle('bg-white', active);
+        btn.classList.toggle('text-emerald-950', active);
+        btn.classList.toggle('text-emerald-100', !active);
       });
       document.querySelector('[data-type="expense"]').textContent = t('typeExpense');
       document.querySelector('[data-type="income"]').textContent = t('typeIncome');
@@ -644,6 +662,21 @@
       render();
     };
 
+    window.deleteCard = id => {
+      const cards = loadCards();
+      const card = cards.find(c => c.id === id);
+      if (!card) return;
+      const entries = loadEntries();
+      const linked = entries.filter(e => resolveCardId(e, cards) === id).length;
+      const msg = currentLang === 'en'
+        ? `Delete card "${card.name}"?${linked ? ` (${linked} linked entries will stay in history.)` : ''}`
+        : `Excluir o cartão "${card.name}"?${linked ? ` (${linked} lançamentos vinculados continuam no histórico.)` : ''}`;
+      if (!confirm(msg)) return;
+      saveCards(cards.filter(c => c.id !== id));
+      toast(currentLang === 'en' ? 'Card deleted.' : 'Cartão excluído.');
+      render();
+    };
+
     function getTaxYearRange(monthStr) {
       const [y, m] = monthStr.split('-').map(Number);
       const startYear = m >= 4 ? y : y - 1;
@@ -693,7 +726,6 @@
         }
       }
 
-      // Detectar possíveis linhas antigas com nome do cartão que duplicam pagamento de fatura
       const dupNames = [];
       for (const c of cards) {
         const cKey = String(c.name || '').trim().toLowerCase();
@@ -730,7 +762,9 @@
 
       document.getElementById('sumIncome').textContent = fmt(incomeAll);
       document.getElementById('sumExpense').textContent = fmt(expenseAll);
-      document.getElementById('sumBalance').textContent = fmt(balance);
+      const balanceEl = document.getElementById('sumBalance');
+      balanceEl.textContent = fmt(balance);
+      balanceEl.className = 'text-lg sm:text-xl font-extrabold tabular-nums mt-1 ' + (balance < 0 ? 'text-rose-700' : 'text-slate-900');
       document.getElementById('sumCard').textContent = fmt(totalCardDebt);
 
       document.getElementById('taxMonthProfit').textContent = fmt(monthProfit);
@@ -774,6 +808,7 @@
               <div class="flex items-center gap-1.5">
                 ${statusBadge}
                 <button type="button" onclick="editCardOpening('${c.id}')" class="text-[11px] font-bold text-slate-600 hover:text-slate-900 underline">${t('editRemBtn')}</button>
+                <button type="button" onclick="deleteCard('${c.id}')" class="text-[11px] font-bold text-rose-600 hover:text-rose-800 underline">${t('deleteCardBtn')}</button>
               </div>
             </div>
             <div class="text-lg font-extrabold tabular-nums mt-1.5">${fmt(debt)}</div>
