@@ -22,9 +22,9 @@
         <p data-i18n="appSub" class="text-xs text-emerald-100 truncate">Moeda: Libras esterlinas (£) • Uso diário</p>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
-        <div class="inline-flex rounded-xl bg-emerald-950/70 p-0.5 border border-emerald-500/40">
-          <button type="button" data-lang="pt" class="lang-btn px-2 py-1.5 rounded-lg text-xs font-bold bg-white text-emerald-950">🇧🇷 PT</button>
-          <button type="button" data-lang="en" class="lang-btn px-2 py-1.5 rounded-lg text-xs font-bold text-emerald-100">🇬🇧 EN</button>
+        <div class="inline-flex rounded-xl bg-emerald-950/70 p-0.5 border border-emerald-500/40 shrink-0">
+          <button type="button" data-lang="pt" class="lang-btn whitespace-nowrap px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white text-emerald-950">🇧🇷 PT</button>
+          <button type="button" data-lang="en" class="lang-btn whitespace-nowrap px-2.5 py-1.5 rounded-lg text-xs font-bold text-emerald-100">🇬🇧 EN</button>
         </div>
         <input type="month" id="monthSelector" class="bg-emerald-900/80 border border-emerald-500/40 text-white text-xs sm:text-sm font-semibold rounded-xl px-2 py-2" />
       </div>
@@ -42,6 +42,14 @@
         </div>
       </div>
       <button type="button" id="openBackupModalBtn" data-i18n="backupBtn" class="shrink-0 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-3.5 py-2.5 rounded-xl">Backup Drive</button>
+    </section>
+
+    <!-- Aviso de duplicação -->
+    <section id="dupWarningBanner" class="hidden rounded-2xl border border-amber-400 bg-amber-50 p-3.5 text-xs text-amber-950 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div>
+        <p class="font-extrabold">⚠️ Possível duplicação de fatura detectada</p>
+        <p id="dupWarningText" class="text-amber-900/90 mt-0.5"></p>
+      </div>
     </section>
 
     <!-- Resumo -->
@@ -435,7 +443,7 @@
     const t = key => (I18N[currentLang] && I18N[currentLang][key]) || I18N.pt[key] || key;
 
     const CARD_BADGES = {
-      'capital one': { flag: '🔴🔵', cls: 'bg-sky-950 text-sky-100 border-sky-700' },
+      'capital one': { flag: '🛑', cls: 'bg-red-950 text-red-100 border-red-700' },
       'amex': { flag: '🔷', cls: 'bg-blue-900 text-blue-50 border-blue-700' },
       'klarna': { flag: '🩷', cls: 'bg-pink-950 text-pink-100 border-pink-700' }
     };
@@ -510,7 +518,10 @@
       });
       document.querySelectorAll('.lang-btn').forEach(btn => {
         const active = btn.dataset.lang === currentLang;
-        btn.className = 'lang-btn px-2 py-1.5 rounded-lg text-xs font-bold ' + (active ? 'bg-white text-emerald-950' : 'text-emerald-100');
+        const flag = btn.dataset.lang === 'pt' ? '🇧🇷' : '🇬🇧';
+        const code = btn.dataset.lang.toUpperCase();
+        btn.innerHTML = `<span class="mr-1">${flag}</span>${code}`;
+        btn.className = 'lang-btn whitespace-nowrap px-2.5 py-1.5 rounded-lg text-xs font-bold ' + (active ? 'bg-white text-emerald-950' : 'text-emerald-100');
       });
       document.querySelector('[data-type="expense"]').textContent = t('typeExpense');
       document.querySelector('[data-type="income"]').textContent = t('typeIncome');
@@ -680,6 +691,23 @@
         } else if (e.type === 'card_payment') {
           cardPaymentsMonth += amt;
         }
+      }
+
+      // Detectar possíveis linhas antigas com nome do cartão que duplicam pagamento de fatura
+      const dupNames = [];
+      for (const c of cards) {
+        const cKey = String(c.name || '').trim().toLowerCase();
+        const hasPay = monthEntries.some(e => e.type === 'card_payment' && resolveCardId(e, cards) === c.id);
+        const hasLegacy = monthEntries.some(e => e.type === 'expense' && String(e.description || e.desc || '').trim().toLowerCase() === cKey);
+        if (hasPay && hasLegacy) dupNames.push(c.name);
+      }
+      const dupBanner = document.getElementById('dupWarningBanner');
+      if (dupNames.length) {
+        dupBanner.classList.remove('hidden');
+        document.getElementById('dupWarningText').textContent =
+          `Há linhas antigas com o nome do cartão (${dupNames.join(', ')}) junto com pagamentos de fatura neste mês. Exclua as linhas antigas para não duplicar despesas nem dívida.`;
+      } else {
+        dupBanner.classList.add('hidden');
       }
 
       const totalCardDebt = cards.reduce((s, c) => s + calcCardDebt(c.id, entries, cards), 0);
