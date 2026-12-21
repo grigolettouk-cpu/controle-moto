@@ -239,6 +239,7 @@
         <div id="cardSelectWrapper" class="hidden">
           <label data-i18n="lblCard" class="block text-xs font-semibold text-amber-800 mb-1">Cartão de Crédito</label>
           <select id="entryCardId" class="w-full rounded-xl border border-amber-300 bg-amber-50/50 px-3 py-2.5 text-sm font-semibold"></select>
+          <p id="cardPaymentTaxNote" data-i18n="cardPaymentTaxNote" class="hidden text-[11px] text-amber-900/80 mt-1">Deduções de tax são calculadas apenas nas despesas lançadas (evita dupla contagem).</p>
         </div>
 
         <div id="deductibleWrapper" class="rounded-xl border border-slate-200 bg-slate-50 p-3 flex flex-wrap items-center justify-between gap-2">
@@ -267,11 +268,12 @@
         <span id="entriesCount" class="text-xs font-semibold text-slate-500">0 itens</span>
       </div>
       <div id="filterBar" class="flex gap-2 overflow-x-auto pb-1">
-        <button type="button" data-filter="Todos" class="filter-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white">Todos</button>
-        <button type="button" data-filter="Moto" class="filter-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200">Moto</button>
-        <button type="button" data-filter="Alimentação" class="filter-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200">Alimentação</button>
-        <button type="button" data-filter="Despesas Fixas" class="filter-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200">Despesas Fixas</button>
-        <button type="button" data-filter="Cartão de Crédito" class="filter-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200">Cartão Crédito</button>
+        <button type="button" data-filter="Todos" data-i18n="filterAll" class="filter-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white">Todos</button>
+        <button type="button" data-filter="Moto" data-i18n="catMoto" class="filter-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200">Moto</button>
+        <button type="button" data-filter="Alimentação" data-i18n="catFood" class="filter-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200">Alimentação</button>
+        <button type="button" data-filter="Despesas Fixas" data-i18n="catFixed" class="filter-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200">Despesas Fixas</button>
+        <button type="button" data-filter="Outros" data-i18n="catOther" class="filter-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200">Outros</button>
+        <button type="button" data-filter="Cartão de Crédito" data-i18n="filterCard" class="filter-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200">Cartão Crédito</button>
       </div>
     </section>
     <section id="entriesList" class="space-y-2.5"></section>
@@ -337,6 +339,8 @@
         addCard: '+ Cartão',
         catSummaryTitle: 'Resumo por Categoria (Mês)',
         noDupNote: 'Sem duplicar cartão',
+        filterAll: 'Todos',
+        filterCard: 'Cartão Crédito',
         catMoto: 'Moto',
         catFood: 'Alimentação',
         catFixed: 'Despesas Fixas',
@@ -349,6 +353,7 @@
         lblCategory: 'Categoria',
         lblPayment: 'Forma de Pagamento',
         lblCard: 'Cartão de Crédito',
+        cardPaymentTaxNote: 'Deduções de tax são calculadas apenas nas despesas lançadas (evita dupla contagem).',
         lblDeductible: 'Despesa dedutível (uso no trabalho)',
         lblBizPct: '% uso trabalho',
         listTitle: 'Lançamentos do Mês',
@@ -404,6 +409,8 @@
         addCard: '+ Card',
         catSummaryTitle: 'Category Breakdown (Month)',
         noDupNote: 'No card double-count',
+        filterAll: 'All',
+        filterCard: 'Credit Card',
         catMoto: 'Moto',
         catFood: 'Food',
         catFixed: 'Fixed Bills',
@@ -416,6 +423,7 @@
         lblCategory: 'Category',
         lblPayment: 'Payment Method',
         lblCard: 'Credit Card',
+        cardPaymentTaxNote: 'Tax deductions apply only to logged expenses (avoids double-counting).',
         lblDeductible: 'Deductible business expense',
         lblBizPct: '% business use',
         listTitle: 'Month Entries',
@@ -566,6 +574,7 @@
       document.getElementById('taxableIncomeWrapper').classList.toggle('hidden', type !== 'income');
       document.getElementById('expenseFieldsRow').classList.toggle('hidden', type !== 'expense');
       document.getElementById('deductibleWrapper').classList.toggle('hidden', type !== 'expense');
+      document.getElementById('cardPaymentTaxNote').classList.toggle('hidden', type !== 'card_payment');
       toggleCardField();
     }
 
@@ -840,6 +849,9 @@
               ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">${t('taxLabel')}</span>`
               : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700">${t('exemptLabel')}</span>`)
           : '';
+        const deductibleBadge = (!isInc && !isPay && e.deductible)
+          ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">${t('deductiblePrefix')} ${e.businessPercent ?? 100}%</span>`
+          : '';
         return `
           <div class="bg-white rounded-2xl p-3.5 border border-slate-200 flex items-center justify-between gap-3">
             <div class="min-w-0">
@@ -848,6 +860,7 @@
                 <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-slate-900 text-white">${catLabel}</span>
                 ${cardPill}
                 ${taxBadge}
+                ${deductibleBadge}
                 ${isPay ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900">${t('abateBadge')}</span>` : ''}
               </div>
               <p class="text-xs text-slate-500 mt-0.5">${e.date} • ${e.paymentMethod || e.payment || catLabel}</p>
@@ -870,6 +883,16 @@
         localStorage.setItem(LANG_KEY, currentLang);
         applyLanguage();
       });
+    });
+
+    document.getElementById('entryCardId').addEventListener('change', () => {
+      if (currentType !== 'expense') return;
+      const sel = document.getElementById('entryCardId');
+      const cardName = sel.options[sel.selectedIndex]?.textContent?.trim().toLowerCase() || '';
+      if (cardName === 'capital one') {
+        document.getElementById('entryDeductible').checked = true;
+        document.getElementById('entryBusinessPercent').value = 100;
+      }
     });
 
     document.getElementById('addCardBtn').addEventListener('click', () => {
@@ -938,7 +961,7 @@
         cardName,
         taxable: currentType === 'income' ? document.getElementById('entryTaxable').checked : false,
         deductible: currentType === 'expense' ? document.getElementById('entryDeductible').checked : false,
-        businessPercent: Number(document.getElementById('entryBusinessPercent').value || 100)
+        businessPercent: currentType === 'expense' ? Number(document.getElementById('entryBusinessPercent').value || 100) : 0
       };
 
       const entries = loadEntries();
