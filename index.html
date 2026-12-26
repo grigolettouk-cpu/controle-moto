@@ -105,6 +105,10 @@
         </div>
         <div class="flex flex-wrap items-center gap-1.5">
           <div class="flex items-center gap-1 bg-emerald-900/90 border border-emerald-700 rounded-xl px-2 py-1">
+            <label for="taxYearSelector" data-i18n="taxYearSelectLabel" class="text-[10px] font-semibold text-emerald-200">Tax Year</label>
+            <select id="taxYearSelector" class="bg-emerald-950 border border-emerald-600 rounded-lg px-1.5 py-0.5 text-xs font-bold text-white tabular-nums"></select>
+          </div>
+          <div class="flex items-center gap-1 bg-emerald-900/90 border border-emerald-700 rounded-xl px-2 py-1">
             <label for="dailyRateInput" data-i18n="taxDailyRate" class="text-[10px] font-semibold text-emerald-200">£/dia</label>
             <input type="number" id="dailyRateInput" min="0" step="5" value="100" class="w-14 bg-emerald-950 border border-emerald-600 rounded-lg px-1.5 py-0.5 text-xs font-bold text-white text-right tabular-nums" />
           </div>
@@ -144,7 +148,7 @@
       <!-- Base Anual por Dias Úteis & Limite £12,570 -->
       <div class="bg-emerald-900/50 rounded-xl p-3 border border-emerald-700/70 grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
         <div>
-          <p data-i18n="baseAnnualLabel" class="text-[10px] font-bold uppercase text-emerald-300">Base Anual (Dias Úteis)</p>
+          <p id="baseAnnualLabel" data-i18n="baseAnnualLabel" class="text-[10px] font-bold uppercase text-emerald-300">Base Anual (Dias Úteis)</p>
           <p id="baseAnnualGross" class="text-sm font-extrabold tabular-nums mt-0.5">£24,000.00</p>
           <p id="baseAnnualProfit" class="text-[10px] text-emerald-200 tabular-nums">Lucro est.: £18,000.00</p>
         </div>
@@ -370,9 +374,12 @@
     const DED_RATE_KEY = 'finanrider_ded_rate_v1';
     const LAST_BACKUP_KEY = 'finanrider_last_backup_v1';
     const LANG_KEY = 'finanrider_lang_v1';
+    const COFRE_BY_TY_KEY = 'finanrider_cofre_by_tax_year_v1';
+    const ACTIVE_TY_KEY = 'finanrider_active_tax_year_v1';
 
     const PERSONAL_ALLOWANCE = 12570;
     const BASIC_CAP = 50270;
+    const DEFAULT_TARGETS = [100, 20, 25, 20];
 
     const I18N = {
       pt: {
@@ -386,6 +393,7 @@
         kpiBalance: 'Saldo',
         kpiCards: 'Dívida Cartões',
         taxTitle: '🏦 Cofre Self Assessment (Estimativa)',
+        taxYearSelectLabel: 'Tax Year',
         taxDailyRate: '£/dia',
         taxWorkDays: 'Dias/mês',
         taxDedAvg: 'Ded. %',
@@ -394,6 +402,7 @@
         taxCofreMonth: 'Cofre Sugerido (Mês)',
         taxCofreYear: 'Acumulado Tax Year',
         baseAnnualLabel: 'Base Anual (Dias Úteis)',
+        baseActualLabel: 'Realizado Ano Fiscal',
         aboveAllowanceLabel: 'Acima de £12,570 (HMRC)',
         monthlyTargetLabel: 'Meta Mensal Estimada',
         estProfitPrefix: 'Lucro est.',
@@ -402,6 +411,8 @@
         paExceededNote: 'Acima de £12,570 no ano real',
         vaultWithinPa: 'Dentro da faixa isenta de £12,570 — o que guardar hoje vira colchão/emergência.',
         vaultOverPa: 'Passou de £12,570 no ano — mantenha a meta de HMRC travada no cofre.',
+        modeActualTag: 'Realizado / Fechamento',
+        modeForecastTag: 'Projeção (média dos meses)',
         cardsTitle: '💳 Cartões de Crédito (Remanescente ant. & Status)',
         addCard: '+ Cartão',
         catSummaryTitle: 'Resumo por Categoria (Mês)',
@@ -468,6 +479,7 @@
         kpiBalance: 'Balance',
         kpiCards: 'Card Debt',
         taxTitle: '🏦 Self Assessment Vault (Estimate)',
+        taxYearSelectLabel: 'Tax Year',
         taxDailyRate: '£/day',
         taxWorkDays: 'Days/mo',
         taxDedAvg: 'Ded. %',
@@ -476,6 +488,7 @@
         taxCofreMonth: 'Suggested Vault (Month)',
         taxCofreYear: 'Tax Year Total',
         baseAnnualLabel: 'Annual Base (Workdays)',
+        baseActualLabel: 'Tax Year Actual',
         aboveAllowanceLabel: 'Above £12,570 (HMRC)',
         monthlyTargetLabel: 'Est. Monthly Target',
         estProfitPrefix: 'Est. profit',
@@ -484,6 +497,8 @@
         paExceededNote: 'Above £12,570 in actual year',
         vaultWithinPa: 'Within the £12,570 tax-free allowance — saving now builds an emergency cushion.',
         vaultOverPa: 'Over £12,570 this year — keep the HMRC target locked in the vault.',
+        modeActualTag: 'Actual / Filing',
+        modeForecastTag: 'Forecast (monthly avg)',
         cardsTitle: '💳 Credit Cards (Prev. remaining & Status)',
         addCard: '+ Card',
         catSummaryTitle: 'Category Breakdown (Month)',
@@ -544,6 +559,7 @@
     let currentLang = localStorage.getItem(LANG_KEY) === 'en' ? 'en' : 'pt';
     let currentType = 'expense';
     let currentFilter = 'Todos';
+    let manualTaxYearOverride = localStorage.getItem(ACTIVE_TY_KEY) || '';
 
     const t = key => (I18N[currentLang] && I18N[currentLang][key]) || I18N.pt[key] || key;
 
@@ -595,6 +611,78 @@
       const n = Number(localStorage.getItem(key));
       return Number.isFinite(n) ? n : fallback;
     };
+
+    function taxYearKeyFromMonth(ym) {
+      const [y, m] = String(ym || '').split('-').map(Number);
+      if (!y || !m) return '2025/26';
+      const startYear = m >= 4 ? y : y - 1;
+      return `${startYear}/${String(startYear + 1).slice(-2)}`;
+    }
+
+    function getTaxYearBounds(tyKey) {
+      const startYear = Number(String(tyKey).split('/')[0]) || 2025;
+      return {
+        key: `${startYear}/${String(startYear + 1).slice(-2)}`,
+        startYear,
+        startYm: `${startYear}-04`,
+        endYm: `${startYear + 1}-04`,
+        label: `${startYear}–${String(startYear + 1).slice(-2)} • 6 Apr – 5 Apr`
+      };
+    }
+
+    function getCurrentUkTaxYearKey() {
+      const now = new Date();
+      const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      return taxYearKeyFromMonth(ym);
+    }
+
+    function buildDefaultCofreByTaxYear(entries, taxPct) {
+      const currentTy = getCurrentUkTaxYearKey();
+      const keys = new Set(['2025/26', '2026/27', currentTy]);
+      for (const e of entries) {
+        const ym = String(e.date || '').slice(0, 7);
+        if (/^\d{4}-\d{2}$/.test(ym)) keys.add(taxYearKeyFromMonth(ym));
+      }
+      const map = {};
+      for (const k of Array.from(keys).sort()) {
+        const b = getTaxYearBounds(k);
+        const isPast = k < currentTy;
+        map[k] = {
+          label: `06/04/${b.startYear} - 05/04/${b.startYear + 1}`,
+          mode: isPast ? 'actual' : 'forecast',
+          targets: DEFAULT_TARGETS.slice(),
+          taxReservePercent: taxPct
+        };
+      }
+      return map;
+    }
+
+    function loadCofreByTaxYear(entries, taxPct) {
+      const defaults = buildDefaultCofreByTaxYear(entries, taxPct);
+      try {
+        const raw = JSON.parse(localStorage.getItem(COFRE_BY_TY_KEY) || 'null');
+        if (raw && typeof raw === 'object') {
+          for (const k of Object.keys(raw)) {
+            const base = defaults[k] || {
+              label: k,
+              mode: k < getCurrentUkTaxYearKey() ? 'actual' : 'forecast',
+              targets: DEFAULT_TARGETS.slice(),
+              taxReservePercent: taxPct
+            };
+            defaults[k] = {
+              ...base,
+              ...raw[k],
+              targets: Array.isArray(raw[k]?.targets) && raw[k].targets.length === 4 ? raw[k].targets.slice() : DEFAULT_TARGETS.slice()
+            };
+          }
+        }
+      } catch {}
+      return defaults;
+    }
+
+    function saveCofreByTaxYear(map) {
+      localStorage.setItem(COFRE_BY_TY_KEY, JSON.stringify(map));
+    }
 
     function formatBackupTimestamp(isoStr) {
       const d = new Date(isoStr);
@@ -847,6 +935,19 @@
       const workDays = Math.max(0, loadNumSetting(WORK_DAYS_KEY, 20));
       const dedRate = Math.min(100, Math.max(0, loadNumSetting(DED_RATE_KEY, 25)));
 
+      const cofreMap = loadCofreByTaxYear(entries, taxPct);
+      const tySelector = document.getElementById('taxYearSelector');
+      const availableKeys = Object.keys(cofreMap).sort();
+      const selectedTyKey = (manualTaxYearOverride && cofreMap[manualTaxYearOverride])
+        ? manualTaxYearOverride
+        : taxYearKeyFromMonth(month);
+      if (tySelector) {
+        tySelector.innerHTML = availableKeys.map(k => `<option value="${k}">${k}</option>`).join('');
+        tySelector.value = selectedTyKey;
+      }
+      const selectedTyMeta = cofreMap[selectedTyKey] || { mode: 'actual', targets: DEFAULT_TARGETS.slice() };
+      const isActualMode = selectedTyMeta.mode === 'actual';
+
       const monthEntries = entries.filter(e => String(e.date || '').startsWith(month));
       let incomeAll = 0, taxableIncome = 0, exemptIncome = 0, expenseAll = 0, cardPaymentsMonth = 0, deductibleMonth = 0;
       const cats = { Moto: 0, Alimentação: 0, 'Despesas Fixas': 0, Outros: 0 };
@@ -888,12 +989,16 @@
       const monthProfit = Math.max(0, taxableIncome - deductibleMonth);
       const monthCofre = monthProfit * (taxPct / 100);
 
-      const ty = getTaxYearRange(month);
-      document.getElementById('taxYearLabel').textContent = ty.label;
+      const tyBounds = getTaxYearBounds(selectedTyKey);
+      const modeTag = isActualMode ? t('modeActualTag') : t('modeForecastTag');
+      document.getElementById('taxYearLabel').textContent = `${t('taxYearPrefix')} (${tyBounds.label}) • ${modeTag}`;
+
       let tyIncome = 0, tyDed = 0;
+      const tyMonths = new Set();
       for (const e of entries) {
         const ym = String(e.date || '').slice(0, 7);
-        if (ym >= ty.start && ym <= ty.end) {
+        if (ym >= tyBounds.startYm && ym <= tyBounds.endYm) {
+          tyMonths.add(ym);
           if (e.type === 'income' && e.taxable !== false) tyIncome += Number(e.amount || 0);
           if (e.type === 'expense' && e.deductible) tyDed += Number(e.amount || 0) * (Number(e.businessPercent || 100) / 100);
         }
@@ -901,13 +1006,29 @@
       const tyProfit = Math.max(0, tyIncome - tyDed);
       const tyCofre = tyProfit * (taxPct / 100);
 
-      const annualGross = dailyRate * workDays * 12;
-      const annualProfit = Math.max(0, annualGross * (1 - dedRate / 100));
-      const baseEst = calcUkSelfAssessmentEstimate(annualProfit);
+      const annualGrossPlan = dailyRate * workDays * 12;
+      const annualProfitPlan = Math.max(0, annualGrossPlan * (1 - dedRate / 100));
+
+      let baseProfitForEst = annualProfitPlan;
+      if (isActualMode) {
+        baseProfitForEst = tyProfit;
+        document.getElementById('baseAnnualLabel').textContent = t('baseActualLabel');
+        document.getElementById('baseAnnualGross').textContent = fmt(tyIncome);
+        document.getElementById('baseAnnualProfit').textContent = `${t('yearProfitPrefix')}: ${fmt(tyProfit)}`;
+      } else {
+        const elapsedMonths = Math.max(1, tyMonths.size);
+        const avgMonthlyGross = tyIncome > 0 ? (tyIncome / elapsedMonths) : (dailyRate * workDays);
+        const projectedAnnualGross = Math.max(tyIncome, avgMonthlyGross * 12);
+        const projectedAnnualProfit = Math.max(0, projectedAnnualGross * (1 - dedRate / 100));
+        baseProfitForEst = projectedAnnualProfit;
+        document.getElementById('baseAnnualLabel').textContent = t('baseAnnualLabel');
+        document.getElementById('baseAnnualGross').textContent = fmt(projectedAnnualGross);
+        document.getElementById('baseAnnualProfit').textContent = `${t('estProfitPrefix')}: ${fmt(projectedAnnualProfit)}`;
+      }
+
+      const baseEst = calcUkSelfAssessmentEstimate(baseProfitForEst);
       const paLeft = Math.max(0, PERSONAL_ALLOWANCE - tyProfit);
 
-      document.getElementById('baseAnnualGross').textContent = fmt(annualGross);
-      document.getElementById('baseAnnualProfit').textContent = `${t('estProfitPrefix')}: ${fmt(annualProfit)}`;
       document.getElementById('baseAboveAllowance').textContent = fmt(baseEst.aboveAllowance);
       document.getElementById('baseAnnualTax').textContent = `${t('estTaxPrefix')}: ${fmt(baseEst.estimatedTax)}`;
       document.getElementById('baseMonthlyTarget').textContent = fmt(baseEst.monthlyTarget);
@@ -1040,6 +1161,12 @@
       });
     });
 
+    document.getElementById('taxYearSelector').addEventListener('change', e => {
+      manualTaxYearOverride = e.target.value;
+      localStorage.setItem(ACTIVE_TY_KEY, manualTaxYearOverride);
+      render();
+    });
+
     document.getElementById('entryCardId').addEventListener('change', () => {
       if (currentType !== 'expense') return;
       const sel = document.getElementById('entryCardId');
@@ -1065,7 +1192,11 @@
 
     document.querySelectorAll('.type-btn').forEach(b => b.addEventListener('click', () => setType(b.dataset.type)));
     document.getElementById('entryPayment').addEventListener('change', toggleCardField);
-    document.getElementById('monthSelector').addEventListener('change', render);
+    document.getElementById('monthSelector').addEventListener('change', () => {
+      manualTaxYearOverride = '';
+      localStorage.removeItem(ACTIVE_TY_KEY);
+      render();
+    });
     document.getElementById('taxPercentInput').addEventListener('change', e => {
       localStorage.setItem(TAX_KEY, e.target.value);
       render();
@@ -1160,14 +1291,21 @@
       a.click();
     }
     const exportJson = () => {
+      const entries = loadEntries();
+      const taxPct = loadNumSetting(TAX_KEY, 20);
+      const cofreByTaxYear = loadCofreByTaxYear(entries, taxPct);
+      const month = document.getElementById('monthSelector').value;
+      const activeTaxYear = manualTaxYearOverride || taxYearKeyFromMonth(month);
       downloadBlob(
         new Blob([JSON.stringify({
           exportedAt: new Date().toISOString(),
-          taxReservePercent: loadNumSetting(TAX_KEY, 20),
+          taxReservePercent: taxPct,
           dailyRate: loadNumSetting(DAILY_RATE_KEY, 100),
           workDaysPerMonth: loadNumSetting(WORK_DAYS_KEY, 20),
           deductionRateAvg: loadNumSetting(DED_RATE_KEY, 25),
-          entries: loadEntries(),
+          activeTaxYear,
+          cofreByTaxYear,
+          entries,
           cards: loadCards()
         }, null, 2)], { type: 'application/json' }),
         `backup-finanrider-${new Date().toISOString().slice(0, 10)}.json`
@@ -1350,6 +1488,13 @@
           if (typeof data.dailyRate === 'number') localStorage.setItem(DAILY_RATE_KEY, String(data.dailyRate));
           if (typeof data.workDaysPerMonth === 'number') localStorage.setItem(WORK_DAYS_KEY, String(data.workDaysPerMonth));
           if (typeof data.deductionRateAvg === 'number') localStorage.setItem(DED_RATE_KEY, String(data.deductionRateAvg));
+          if (data.cofreByTaxYear && typeof data.cofreByTaxYear === 'object') {
+            saveCofreByTaxYear(data.cofreByTaxYear);
+          }
+          if (typeof data.activeTaxYear === 'string' && data.activeTaxYear) {
+            manualTaxYearOverride = data.activeTaxYear;
+            localStorage.setItem(ACTIVE_TY_KEY, manualTaxYearOverride);
+          }
           recordLastBackup('restore');
           e.target.value = '';
           toast(currentLang === 'en' ? 'Backup restored!' : 'Backup restaurado!');
