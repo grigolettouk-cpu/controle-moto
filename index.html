@@ -55,7 +55,6 @@
   </header>
 
   <main class="max-w-3xl mx-auto px-4 pt-4 space-y-4">
-    <!-- Banner Backup -->
     <section class="rounded-2xl border p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 shadow-sm bg-white border-slate-200">
       <div class="flex items-start gap-2.5">
         <span class="text-lg leading-none mt-0.5">☁️</span>
@@ -68,7 +67,6 @@
       <button type="button" id="openBackupModalBtn" data-i18n="backupBtn" class="shrink-0 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-3.5 py-2.5 rounded-xl">Backup Drive</button>
     </section>
 
-    <!-- Aviso de duplicação -->
     <section id="dupWarningBanner" class="hidden rounded-2xl border border-amber-400 bg-amber-50 p-3.5 text-xs text-amber-950 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
       <div>
         <p class="font-extrabold">⚠️ Possível duplicação de fatura detectada</p>
@@ -76,7 +74,6 @@
       </div>
     </section>
 
-    <!-- Resumo -->
     <section class="grid grid-cols-2 sm:grid-cols-4 gap-3">
       <div class="bg-white rounded-2xl p-3.5 border border-emerald-200 shadow-sm">
         <p data-i18n="kpiIncome" class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Receitas</p>
@@ -96,7 +93,6 @@
       </div>
     </section>
 
-    <!-- Cofre Self Assessment -->
     <section class="bg-emerald-950 text-white rounded-2xl p-4 shadow-sm space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -169,7 +165,6 @@
       </div>
     </section>
 
-    <!-- Múltiplos Cartões -->
     <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 data-i18n="cardsTitle" class="text-sm font-extrabold text-slate-900">💳 Cartões de Crédito (Remanescente ant. &amp; Status)</h2>
@@ -182,7 +177,6 @@
       <div id="cardsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
     </section>
 
-    <!-- Gráfico por categoria -->
     <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
       <div class="flex items-center justify-between">
         <h2 data-i18n="catSummaryTitle" class="text-sm font-bold text-slate-800">Resumo por Categoria (Mês)</h2>
@@ -216,7 +210,6 @@
       </div>
     </section>
 
-    <!-- Formulário -->
     <section id="formSection" class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
       <div class="flex items-center justify-between mb-3">
         <h2 id="formTitle" class="text-sm sm:text-base font-extrabold text-slate-900">Novo Lançamento Rápido</h2>
@@ -311,7 +304,6 @@
       </form>
     </section>
 
-    <!-- Filtros e Lista -->
     <section class="space-y-2">
       <div class="flex items-center justify-between px-1">
         <h2 data-i18n="listTitle" class="text-sm font-extrabold text-slate-800">Lançamentos do Mês</h2>
@@ -597,6 +589,8 @@
       toast._t = setTimeout(() => el.classList.add('hidden'), 2400);
     };
 
+    const isValidIsoDate = d => /^\d{4}-\d{2}-\d{2}$/.test(String(d || ''));
+
     const loadEntries = () => {
       try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { return []; }
     };
@@ -629,29 +623,34 @@
       return `${startYear}/${String(startYear + 1).slice(-2)}`;
     }
 
+    function taxYearKeyFromDate(date) {
+      if (!isValidIsoDate(date)) return '2025/26';
+      const [y, m, d] = String(date).split('-').map(Number);
+      const startYear = (m > 4 || (m === 4 && d >= 6)) ? y : y - 1;
+      return `${startYear}/${String(startYear + 1).slice(-2)}`;
+    }
+
     function getTaxYearBounds(tyKey) {
       const startYear = Number(String(tyKey).split('/')[0]) || 2025;
       return {
         key: `${startYear}/${String(startYear + 1).slice(-2)}`,
         startYear,
-        startYm: `${startYear}-04`,
-        endYm: `${startYear + 1}-04`,
+        startDate: `${startYear}-04-06`,
+        endDate: `${startYear + 1}-04-05`,
         label: `${startYear}–${String(startYear + 1).slice(-2)} • 6 Apr – 5 Apr`
       };
     }
 
     function getCurrentUkTaxYearKey() {
       const now = new Date();
-      const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-      return taxYearKeyFromMonth(ym);
+      return taxYearKeyFromDate(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`);
     }
 
     function buildDefaultCofreByTaxYear(entries, taxPct) {
       const currentTy = getCurrentUkTaxYearKey();
       const keys = new Set(['2025/26', '2026/27', currentTy]);
       for (const e of entries) {
-        const ym = String(e.date || '').slice(0, 7);
-        if (/^\d{4}-\d{2}$/.test(ym)) keys.add(taxYearKeyFromMonth(ym));
+        if (isValidIsoDate(e.date)) keys.add(taxYearKeyFromDate(e.date));
       }
       const map = {};
       for (const k of Array.from(keys).sort()) {
@@ -916,7 +915,7 @@
     function getTaxYearRange(monthStr) {
       const [y, m] = monthStr.split('-').map(Number);
       const startYear = m >= 4 ? y : y - 1;
-      return { start: `${startYear}-04`, end: `${startYear + 1}-04`, label: `${t('taxYearPrefix')} (${startYear}–${String(startYear + 1).slice(-2)} • 6 Apr – 5 Apr)` };
+      return { start: `${startYear}-04-06`, end: `${startYear + 1}-04-05`, label: `${t('taxYearPrefix')} (${startYear}–${String(startYear + 1).slice(-2)} • 6 Apr – 5 Apr)` };
     }
 
     function renderDonut(values) {
@@ -964,6 +963,7 @@
 
       for (const e of monthEntries) {
         const amt = Number(e.amount || 0);
+        if (!Number.isFinite(amt)) continue;
         if (e.type === 'income') {
           incomeAll += amt;
           if (e.taxable !== false) taxableIncome += amt;
@@ -1004,14 +1004,22 @@
       document.querySelector('[data-i18n="taxTitle"]').textContent = isActualMode ? t('taxTitleActual') : t('taxTitleForecast');
       document.getElementById('taxYearLabel').textContent = `${t('taxYearPrefix')} (${tyBounds.label}) • ${modeTag}`;
 
+      const monthInTy = month >= tyBounds.startDate.slice(0, 7) && month <= tyBounds.endDate.slice(0, 7);
+      for (const id of ['taxMonthProfit', 'taxMonthCofre']) {
+        document.getElementById(id).parentElement.classList.toggle('hidden', !monthInTy);
+      }
+
       let tyIncome = 0, tyDed = 0;
       const tyMonths = new Set();
       for (const e of entries) {
-        const ym = String(e.date || '').slice(0, 7);
-        if (ym >= tyBounds.startYm && ym <= tyBounds.endYm) {
+        if (!isValidIsoDate(e.date)) continue;
+        const ym = String(e.date).slice(0, 7);
+        if (e.date >= tyBounds.startDate && e.date <= tyBounds.endDate) {
           tyMonths.add(ym);
-          if (e.type === 'income' && e.taxable !== false) tyIncome += Number(e.amount || 0);
-          if (e.type === 'expense' && e.deductible) tyDed += Number(e.amount || 0) * (Number(e.businessPercent || 100) / 100);
+          const amt = Number(e.amount || 0);
+          if (!Number.isFinite(amt)) continue;
+          if (e.type === 'income' && e.taxable !== false) tyIncome += amt;
+          if (e.type === 'expense' && e.deductible) tyDed += amt * (Number(e.businessPercent || 100) / 100);
         }
       }
       const tyProfit = Math.max(0, tyIncome - tyDed);
@@ -1365,6 +1373,7 @@
       let taxableIncomeMonth = 0, exemptIncomeMonth = 0, deductibleMonth = 0;
       for (const e of monthEntries) {
         const amt = Number(e.amount || 0);
+        if (!Number.isFinite(amt)) continue;
         if (e.type === 'income') {
           if (e.taxable !== false) taxableIncomeMonth += amt;
           else exemptIncomeMonth += amt;
@@ -1378,10 +1387,12 @@
       const ty = getTaxYearRange(month);
       let tyIncome = 0, tyDed = 0;
       for (const e of entries) {
-        const ym = String(e.date || '').slice(0, 7);
-        if (ym >= ty.start && ym <= ty.end) {
-          if (e.type === 'income' && e.taxable !== false) tyIncome += Number(e.amount || 0);
-          if (e.type === 'expense' && e.deductible) tyDed += Number(e.amount || 0) * (Number(e.businessPercent || 100) / 100);
+        if (!isValidIsoDate(e.date)) continue;
+        if (e.date >= ty.start && e.date <= ty.end) {
+          const amt = Number(e.amount || 0);
+          if (!Number.isFinite(amt)) continue;
+          if (e.type === 'income' && e.taxable !== false) tyIncome += amt;
+          if (e.type === 'expense' && e.deductible) tyDed += amt * (Number(e.businessPercent || 100) / 100);
         }
       }
       const tyProfit = Math.max(0, tyIncome - tyDed);
@@ -1451,8 +1462,12 @@
             return;
           }
 
+          const sanitizedEntries = rawEntries
+            .filter(item => item && typeof item === 'object' && isValidIsoDate(item.date) && Number.isFinite(Number(item.amount)))
+            .map(item => ({ ...item, amount: Number(item.amount) }));
+
           const currentCount = loadEntries().length;
-          const incomingCount = rawEntries.length;
+          const incomingCount = sanitizedEntries.length;
           const confirmMsg = currentLang === 'en'
             ? `Restore backup "${f.name}"? This will replace ${currentCount} local entries with ${incomingCount} entries from the backup.`
             : `Restaurar o backup "${f.name}"? Isso vai substituir ${currentCount} lançamento(s) local(is) por ${incomingCount} lançamento(s) do arquivo.`;
@@ -1472,7 +1487,7 @@
               ];
 
           const names = new Set(cards.map(c => String(c.name || '').trim().toLowerCase()));
-          for (const item of rawEntries) {
+          for (const item of sanitizedEntries) {
             const cn = String(item.cardName || '').trim();
             if (cn && !names.has(cn.toLowerCase())) {
               names.add(cn.toLowerCase());
@@ -1482,7 +1497,7 @@
 
           let convertedCount = 0;
           const openingDelta = {};
-          const migrated = rawEntries.map(item => {
+          const migrated = sanitizedEntries.map(item => {
             const desc = String(item.description || item.desc || '').trim().toLowerCase();
             const cardMatch = cards.find(c => String(c.name || '').trim().toLowerCase() === desc);
             const pay = item.paymentMethod || item.payment || '';
