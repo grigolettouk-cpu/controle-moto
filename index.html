@@ -330,7 +330,7 @@
   </nav>
 
   <div id="backupModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-lg rounded-3xl p-5 shadow-2xl space-y-4">
+    <div class="bg-white w-full max-w-lg rounded-3xl p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
         <h3 data-i18n="modalTitle" class="text-base font-extrabold">Backup &amp; Google Drive</h3>
         <button type="button" id="closeBackupModalBtn" class="text-slate-500 font-bold px-2 py-1">✕</button>
@@ -343,6 +343,20 @@
       <div>
         <label data-i18n="restoreLabel" class="block text-xs font-bold text-slate-700 mb-1">Restaurar Backup JSON</label>
         <input type="file" id="importJsonInput" accept=".json,application/json" class="block w-full text-xs" />
+      </div>
+      <div id="cloudBox" class="pt-2 border-t space-y-2">
+        <p class="text-xs font-bold text-slate-700">☁️ Nuvem (Supabase)</p>
+        <div id="cloudLogin" class="space-y-2">
+          <input type="email" id="cloudEmail" autocomplete="username" placeholder="E-mail" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          <input type="password" id="cloudPass" autocomplete="current-password" placeholder="Senha" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          <button type="button" id="cloudLoginBtn" class="w-full bg-slate-900 text-white text-xs font-bold py-3 rounded-xl">Entrar</button>
+        </div>
+        <div id="cloudActions" class="hidden grid grid-cols-3 gap-2">
+          <button type="button" id="cloudPushBtn" class="bg-emerald-700 text-white text-xs font-bold py-3 rounded-xl">Enviar</button>
+          <button type="button" id="cloudPullBtn" class="bg-slate-900 text-white text-xs font-bold py-3 rounded-xl">Baixar</button>
+          <button type="button" id="cloudLogoutBtn" class="bg-slate-100 text-slate-800 text-xs font-bold py-3 rounded-xl border">Sair</button>
+        </div>
+        <p id="cloudMsg" class="text-[11px] text-slate-500"></p>
       </div>
       <div class="flex justify-between items-center pt-2 border-t">
         <a href="https://docs.google.com/spreadsheets/" target="_blank" rel="noopener noreferrer" data-i18n="openSheets" class="text-xs font-bold text-emerald-700">Abrir Google Sheets ↗</a>
@@ -1570,6 +1584,134 @@
     document.getElementById('dedRateInput').value = loadNumSetting(DED_RATE_KEY, 25);
     setType('expense');
     applyLanguage();
+  </script>
+  <!-- Nuvem (Supabase) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script>
+  (() => {
+    const msg = text => { document.getElementById('cloudMsg').textContent = text; };
+    const $ = id => document.getElementById(id);
+    if (!window.supabase) { msg('Nuvem indisponível (sem internet?). O app continua funcionando neste aparelho.'); return; }
+    const db = window.supabase.createClient('https://tiolcknsegoqznkvenne.supabase.co', 'sb_publishable_DzwNgT96ogycd52_hTjyng_AU3jKN9a');
+    const ok = r => { if (r.error) throw r.error; return r.data; };
+
+    const fetchAll = async (table, cols) => {
+      const all = [];
+      for (let from = 0; ; from += 1000) {
+        const rows = ok(await db.from(table).select(cols).order('id').range(from, from + 999));
+        all.push(...rows);
+        if (rows.length < 1000) return all;
+      }
+    };
+
+    const showUser = async () => {
+      const { data } = await db.auth.getSession();
+      const email = data.session?.user?.email;
+      $('cloudLogin').classList.toggle('hidden', Boolean(email));
+      $('cloudActions').classList.toggle('hidden', !email);
+      msg(email ? `Conectado: ${email}` : 'Entre para enviar ou baixar os dados.');
+    };
+
+    const run = async fn => {
+      const buttons = document.querySelectorAll('#cloudBox button');
+      buttons.forEach(b => b.disabled = true);
+      try { await fn(); }
+      catch (err) { msg(`Erro: ${err.message || err}`); }
+      finally { buttons.forEach(b => b.disabled = false); }
+    };
+
+    const toRow = e => ({
+      id: String(e.id), type: e.type, date: e.date,
+      description: e.description || e.desc || '',
+      amount: Number(e.amount), category: e.category || null,
+      payment_method: e.paymentMethod || e.payment || null,
+      card_id: e.cardId || null, card_name: e.cardName || null,
+      taxable: e.type === 'income' && e.taxable !== false,
+      deductible: Boolean(e.deductible),
+      business_percent: Math.min(100, Math.max(0, Number(e.businessPercent ?? (e.deductible ? 100 : 0)) || 0)),
+      updated_at: new Date().toISOString()
+    });
+
+    const fromRow = r => ({
+      id: r.id, type: r.type, date: r.date, description: r.description,
+      amount: Number(r.amount), category: r.category, paymentMethod: r.payment_method,
+      cardId: r.card_id, cardName: r.card_name || '', taxable: r.taxable,
+      deductible: r.deductible, businessPercent: Number(r.business_percent)
+    });
+
+    // Espelha uma lista local numa tabela: grava primeiro, depois apaga o que sobrou na nuvem
+    const mirror = async (table, rows, remoteIds) => {
+      for (let i = 0; i < rows.length; i += 500) {
+        ok(await db.from(table).upsert(rows.slice(i, i + 500), { onConflict: 'user_id,id' }));
+      }
+      const keep = new Set(rows.map(r => r.id));
+      const extra = remoteIds.filter(id => !keep.has(id));
+      for (let i = 0; i < extra.length; i += 100) {
+        ok(await db.from(table).delete().in('id', extra.slice(i, i + 100)));
+      }
+    };
+
+    $('cloudLoginBtn').addEventListener('click', () => run(async () => {
+      ok(await db.auth.signInWithPassword({ email: $('cloudEmail').value.trim(), password: $('cloudPass').value }));
+      $('cloudPass').value = '';
+      await showUser();
+    }));
+
+    $('cloudLogoutBtn').addEventListener('click', () => run(async () => {
+      ok(await db.auth.signOut());
+      await showUser();
+    }));
+
+    $('cloudPushBtn').addEventListener('click', () => run(async () => {
+      const entries = loadEntries();
+      if (!entries.length) return msg('Não há lançamentos neste aparelho. Nada foi enviado.');
+      const bad = entries.filter(e => !isValidIsoDate(e.date) || !(Number(e.amount) >= 0)).length;
+      if (bad) return msg(`${bad} lançamento(s) com data ou valor inválido. Corrija antes de enviar.`);
+      if (new Set(entries.map(e => String(e.id))).size !== entries.length) return msg('Há lançamentos com ID repetido. Nada foi enviado.');
+      const remote = (await fetchAll('entries', 'id')).map(r => r.id);
+      if (!confirm(`Enviar ${entries.length} lançamentos para a nuvem? A nuvem (${remote.length}) ficará igual a este aparelho.`)) return;
+      msg('Enviando...');
+      await mirror('entries', entries.map(toRow), remote);
+      const cards = loadCards().map(c => ({ id: String(c.id), name: c.name, opening_balance: Number(c.openingBalance || 0), updated_at: new Date().toISOString() }));
+      await mirror('cards', cards, (await fetchAll('cards', 'id')).map(r => r.id));
+      const data = {
+        taxPct: loadNumSetting(TAX_KEY, 20), dailyRate: loadNumSetting(DAILY_RATE_KEY, 100),
+        workDays: loadNumSetting(WORK_DAYS_KEY, 20), dedRate: loadNumSetting(DED_RATE_KEY, 25),
+        cofre: loadCofreByTaxYear(entries, loadNumSetting(TAX_KEY, 20))
+      };
+      ok(await db.from('settings').upsert({ data, updated_at: new Date().toISOString() }, { onConflict: 'user_id' }));
+      msg(`Enviado: ${entries.length} lançamentos e ${cards.length} cartões.`);
+    }));
+
+    $('cloudPullBtn').addEventListener('click', () => run(async () => {
+      const rows = await fetchAll('entries', '*');
+      if (!rows.length) return msg('A nuvem está vazia. Nada foi alterado.');
+      const cards = await fetchAll('cards', '*');
+      const settings = ok(await db.from('settings').select('data').maybeSingle())?.data;
+      const local = loadEntries().length;
+      if (!confirm(`Baixar ${rows.length} lançamentos? Eles substituem os ${local} deste aparelho.`)) return;
+      if (local) exportJson(); // cópia de segurança antes de substituir
+      rows.sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+      saveEntries(rows.map(fromRow));
+      saveCards(cards.map(c => ({ id: c.id, name: c.name, openingBalance: Number(c.opening_balance) })));
+      if (settings) {
+        localStorage.setItem(TAX_KEY, settings.taxPct);
+        localStorage.setItem(DAILY_RATE_KEY, settings.dailyRate);
+        localStorage.setItem(WORK_DAYS_KEY, settings.workDays);
+        localStorage.setItem(DED_RATE_KEY, settings.dedRate);
+        saveCofreByTaxYear(settings.cofre);
+        $('taxPercentInput').value = settings.taxPct;
+        $('dailyRateInput').value = settings.dailyRate;
+        $('workDaysInput').value = settings.workDays;
+        $('dedRateInput').value = settings.dedRate;
+      }
+      resetForm();
+      render();
+      msg(`Baixado: ${rows.length} lançamentos.`);
+    }));
+
+    showUser();
+  })();
   </script>
 </body>
 </html>
