@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://tiolcknsegoqznkvenne.supabase.co; object-src 'none'; base-uri 'self'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FinanRider</title>
   <link rel="manifest" href="./manifest.json" />
@@ -55,6 +56,10 @@
   </header>
 
   <main class="max-w-3xl mx-auto px-4 pt-4 space-y-4">
+    <section id="lockBanner" class="hidden rounded-2xl border border-amber-400 bg-amber-50 p-3.5 text-xs text-amber-950 space-y-2">
+      <p id="lockText" class="font-bold"></p>
+      <button type="button" id="lockBtn" class="w-full bg-slate-900 text-white text-xs font-bold py-3 rounded-xl">Entrar ou criar cadastro</button>
+    </section>
     <section class="rounded-2xl border p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 shadow-sm bg-white border-slate-200">
       <div class="flex items-start gap-2.5">
         <span class="text-lg leading-none mt-0.5">☁️</span>
@@ -360,11 +365,14 @@
           <input type="email" id="cloudEmail" autocomplete="username" placeholder="E-mail" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
           <input type="password" id="cloudPass" autocomplete="current-password" placeholder="Senha" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
           <button type="button" id="cloudLoginBtn" class="w-full bg-slate-900 text-white text-xs font-bold py-3 rounded-xl">Entrar</button>
+          <button type="button" id="cloudSignupBtn" class="w-full bg-slate-100 text-slate-800 text-xs font-bold py-3 rounded-xl border">Criar cadastro</button>
         </div>
         <div id="cloudActions" class="hidden grid grid-cols-2 gap-2">
           <button type="button" id="cloudSyncBtn" class="bg-emerald-700 text-white text-xs font-bold py-3 rounded-xl">Sincronizar agora</button>
           <button type="button" id="cloudLogoutBtn" class="bg-slate-100 text-slate-800 text-xs font-bold py-3 rounded-xl border">Sair</button>
         </div>
+        <button type="button" id="cloudDeleteBtn" class="hidden text-xs font-bold text-rose-600">Apagar a minha conta e os dados da nuvem</button>
+        <a href="./privacidade.html" class="block text-xs font-bold text-emerald-700">Privacidade</a>
         <p id="cloudMsg" class="text-[11px] text-slate-500"></p>
       </div>
       <div class="flex justify-between items-center pt-2 border-t">
@@ -614,15 +622,20 @@
 
     const isValidIsoDate = d => /^\d{4}-\d{2}-\d{2}$/.test(String(d || ''));
 
+    // Segurança: texto digitado, importado ou restaurado nunca é interpretado como código
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const safeId = v => String(v ?? '').replace(/[^\w.:-]/g, '_');
     const loadEntries = () => {
-      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { return []; }
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]').map(e => ({ ...e, id: safeId(e.id), cardId: e.cardId ? safeId(e.cardId) : null }));
+      } catch { return []; }
     };
     const saveEntries = list => { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); window.dispatchEvent(new Event('finanrider:changed')); };
 
     const loadCards = () => {
       try {
         const raw = JSON.parse(localStorage.getItem(CARDS_KEY) || 'null');
-        if (Array.isArray(raw) && raw.length) return raw;
+        if (Array.isArray(raw) && raw.length) return raw.map(c => ({ ...c, id: safeId(c.id) }));
       } catch {}
       const def = [
         { id: 'card_capital_one', name: 'Capital One', openingBalance: 0 },
@@ -836,7 +849,7 @@
     function populateCardSelect(cards) {
       const sel = document.getElementById('entryCardId');
       const prev = sel.value;
-      sel.innerHTML = cards.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+      sel.innerHTML = cards.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
       if (prev && cards.some(c => c.id === prev)) sel.value = prev;
     }
 
@@ -969,7 +982,7 @@
 
       const cofreMap = loadCofreByTaxYear(entries, taxPct);
       const tySelector = document.getElementById('taxYearSelector');
-      const availableKeys = Object.keys(cofreMap).sort();
+      const availableKeys = Object.keys(cofreMap).filter(k => /^\d{4}\/\d{2}$/.test(k)).sort();
       const selectedTyKey = (manualTaxYearOverride && cofreMap[manualTaxYearOverride])
         ? manualTaxYearOverride
         : taxYearKeyFromMonth(month);
@@ -1148,7 +1161,7 @@
             <div class="flex items-center justify-between gap-2">
               <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-extrabold border ${badgeInfo.cls}">
                 <span>${badgeInfo.flag}</span>
-                <span>${c.name}</span>
+                <span>${esc(c.name)}</span>
               </span>
               <div class="flex items-center gap-1.5">
                 ${statusBadge}
@@ -1178,7 +1191,7 @@
         const cardName = cards.find(c => c.id === cardId)?.name || e.cardName || '';
         const catLabel = isPay ? t('cardPaymentCat') : (e.category || (isInc ? t('kpiIncome') : t('catOther')));
         const cardPill = cardName
-          ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${getCardBadge(cardName).cls}">${getCardBadge(cardName).flag} ${cardName}</span>`
+          ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${getCardBadge(cardName).cls}">${getCardBadge(cardName).flag} ${esc(cardName)}</span>`
           : '';
         const taxBadge = isInc
           ? (e.taxable !== false
@@ -1192,15 +1205,15 @@
           <div class="bg-white rounded-2xl p-3.5 border border-slate-200 flex items-center justify-between gap-3">
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-1.5">
-                <strong class="text-sm truncate">${desc}</strong>
-                <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-slate-900 text-white">${catLabel}</span>
+                <strong class="text-sm truncate">${esc(desc)}</strong>
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-slate-900 text-white">${esc(catLabel)}</span>
                 ${cardPill}
                 ${taxBadge}
                 ${deductibleBadge}
                 ${String(e.id).startsWith('id-banco') ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800">Real</span>' : String(e.date).startsWith(new Date().toISOString().slice(0, 7)) ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Estimativa</span>' : ''}
                 ${isPay ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900">${t('abateBadge')}</span>` : ''}
               </div>
-              <p class="text-xs text-slate-500 mt-0.5">${e.date} • ${e.paymentMethod || e.payment || catLabel}</p>
+              <p class="text-xs text-slate-500 mt-0.5">${esc(e.date)} • ${esc(e.paymentMethod || e.payment || catLabel)}</p>
             </div>
             <div class="flex items-center gap-2 shrink-0">
               <span class="font-extrabold tabular-nums text-sm ${isInc ? 'text-emerald-700' : isPay ? 'text-amber-700' : 'text-rose-700'}">
@@ -1381,7 +1394,7 @@
     const exportCsv = () => {
       const rows = loadEntries();
       const hdr = ['id','date','type','description','amount','category','paymentMethod','cardName','taxable','deductible'];
-      const csv = [hdr.join(','), ...rows.map(r => hdr.map(k => JSON.stringify(r[k] ?? '')).join(','))].join('\n');
+      const csv = [hdr.join(','), ...rows.map(r => hdr.map(k => JSON.stringify(typeof r[k] === 'string' && /^[=+\-@]/.test(r[k]) ? `'${r[k]}` : r[k] ?? '')).join(','))].join('\n');
       downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), 'finanrider.csv');
       toast('CSV');
     };
@@ -1606,6 +1619,17 @@
   (() => {
     const msg = text => { document.getElementById('cloudMsg').textContent = text; };
     const $ = id => document.getElementById(id);
+    // Sem conta aprovada: o app fica visível, mas não aceita toques nem digitação
+    const ACCESS = 'finanrider_access';
+    const lock = (locked, pending) => {
+      const blocked = [...document.querySelector('main').children].filter(el => el.id !== 'lockBanner');
+      const modalParts = [...$('backupModal').firstElementChild.children].slice(1).filter(el => el.id !== 'cloudBox');
+      [...blocked, ...modalParts, document.querySelector('nav')].forEach(el => el.toggleAttribute('inert', locked));
+      $('lockBanner').classList.toggle('hidden', !locked);
+      $('lockText').textContent = pending ? 'Cadastro recebido. Aguarde a aprovação para usar o app.' : 'Para usar o app, entre ou crie o seu cadastro.';
+    };
+    lock(!localStorage.getItem(ACCESS));
+    $('lockBtn').addEventListener('click', () => $('backupModal').classList.remove('hidden'));
     if (!window.supabase) { msg('Nuvem indisponível (sem internet?). O app continua funcionando neste aparelho.'); return; }
     const db = window.supabase.createClient('https://tiolcknsegoqznkvenne.supabase.co', 'sb_publishable_DzwNgT96ogycd52_hTjyng_AU3jKN9a');
     const ok = r => { if (r.error) throw r.error; return r.data; };
@@ -1733,8 +1757,29 @@
       msg(`Sincronizado: ${newEntries.length} lançamentos, ${new Date().toLocaleTimeString('pt-BR')} (${user.email})`);
     };
 
+    const checkAccess = async () => {
+      const { data, error } = await db.auth.getSession();
+      user = data.session?.user || null;
+      if (!user) {
+        if (!error && navigator.onLine) localStorage.removeItem(ACCESS);
+        lock(!localStorage.getItem(ACCESS));
+        return false;
+      }
+      const profile = await db.from('profiles').select('approved').maybeSingle();
+      if (profile.error) { // sem internet: vale a última aprovação neste aparelho
+        const known = localStorage.getItem(ACCESS) === user.id;
+        lock(!known);
+        return known;
+      }
+      const approved = Boolean(profile.data?.approved);
+      if (approved) localStorage.setItem(ACCESS, user.id); else localStorage.removeItem(ACCESS);
+      lock(!approved, !approved);
+      if (!approved) msg(`Aguardando aprovação: ${user.email}`);
+      return approved;
+    };
+
     const sync = async () => {
-      if (!user) return false;
+      if (!await checkAccess()) return false;
       if (busy) { again = true; return false; }
       busy = true;
       let done = false;
@@ -1751,6 +1796,7 @@
       user = data.session?.user || null;
       $('cloudLogin').classList.toggle('hidden', Boolean(user));
       $('cloudActions').classList.toggle('hidden', !user);
+      $('cloudDeleteBtn').classList.toggle('hidden', !user);
       msg(user ? `Conectado: ${user.email}` : 'Entre para sincronizar os dados.');
       await sync();
     };
@@ -1762,16 +1808,44 @@
       await showUser();
     });
 
+    $('cloudSignupBtn').addEventListener('click', async () => {
+      const email = $('cloudEmail').value.trim(), password = $('cloudPass').value;
+      if (!email || password.length < 8) return msg('Escreva o e-mail e uma senha com pelo menos 8 caracteres.');
+      const { data, error } = await db.auth.signUp({ email, password });
+      if (error) return msg(`Erro: ${error.message}`);
+      $('cloudPass').value = '';
+      if (!data.session) return msg('Cadastro criado. Confirme o e-mail e depois entre.');
+      await showUser();
+    });
+
     $('cloudSyncBtn').addEventListener('click', sync);
 
     $('cloudLogoutBtn').addEventListener('click', async () => {
       // Só limpa o aparelho depois de tudo estar salvo na nuvem
-      if (!await sync()) return msg('Não foi possível sincronizar. Continua conectado.');
+      const approved = await checkAccess();
+      if (approved && !await sync()) return msg('Não foi possível sincronizar. Continua conectado.');
       await db.auth.signOut();
+      if (approved) clearDevice();
+      localStorage.removeItem(ACCESS);
+      resetForm();
+      render();
+      await showUser();
+    });
+
+    $('cloudDeleteBtn').addEventListener('click', async () => {
+      if (!user) return;
+      const typed = prompt(`Isto apaga a conta e todos os dados da nuvem, sem volta. Para confirmar, escreva ${user.email}`);
+      if ((typed || '').trim().toLowerCase() !== user.email.toLowerCase()) return msg('Nada foi apagado.');
+      exportJson();
+      clearTimeout(timer);
+      const { error } = await db.rpc('delete_my_account');
+      if (error) return msg(`Erro: ${error.message}`);
+      await db.auth.signOut({ scope: 'local' });
       clearDevice();
       resetForm();
       render();
       await showUser();
+      msg('Conta apagada. Foi baixada uma cópia dos seus dados.');
     });
 
     window.addEventListener('finanrider:changed', schedule);
