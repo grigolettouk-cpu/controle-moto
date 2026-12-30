@@ -344,6 +344,16 @@
         <label data-i18n="restoreLabel" class="block text-xs font-bold text-slate-700 mb-1">Restaurar Backup JSON</label>
         <input type="file" id="importJsonInput" accept=".json,application/json" class="block w-full text-xs" />
       </div>
+      <div class="pt-2 border-t space-y-2">
+        <p class="text-xs font-bold text-slate-700">📥 Importar extratos (fechar mês)</p>
+        <input type="month" id="impMonth" min="2026-04" class="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        <input type="file" id="impFiles" accept=".csv" multiple class="block w-full text-xs" />
+        <div id="impGroups" class="max-h-60 overflow-y-auto"></div>
+        <div id="impConfirm" class="hidden space-y-2">
+          <label class="flex gap-2 text-xs"><input type="checkbox" id="impOk" /> Selecionei os extratos de todas as contas usadas neste mês</label>
+          <button type="button" id="impApply" disabled class="w-full bg-emerald-700 text-white text-xs font-bold py-3 rounded-xl disabled:opacity-40">Fechar mês com dados reais</button>
+        </div>
+      </div>
       <div id="cloudBox" class="pt-2 border-t space-y-2">
         <p class="text-xs font-bold text-slate-700">☁️ Nuvem (Supabase)</p>
         <div id="cloudLogin" class="space-y-2">
@@ -351,9 +361,8 @@
           <input type="password" id="cloudPass" autocomplete="current-password" placeholder="Senha" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
           <button type="button" id="cloudLoginBtn" class="w-full bg-slate-900 text-white text-xs font-bold py-3 rounded-xl">Entrar</button>
         </div>
-        <div id="cloudActions" class="hidden grid grid-cols-3 gap-2">
-          <button type="button" id="cloudPushBtn" class="bg-emerald-700 text-white text-xs font-bold py-3 rounded-xl">Enviar</button>
-          <button type="button" id="cloudPullBtn" class="bg-slate-900 text-white text-xs font-bold py-3 rounded-xl">Baixar</button>
+        <div id="cloudActions" class="hidden grid grid-cols-2 gap-2">
+          <button type="button" id="cloudSyncBtn" class="bg-emerald-700 text-white text-xs font-bold py-3 rounded-xl">Sincronizar agora</button>
           <button type="button" id="cloudLogoutBtn" class="bg-slate-100 text-slate-800 text-xs font-bold py-3 rounded-xl border">Sair</button>
         </div>
         <p id="cloudMsg" class="text-[11px] text-slate-500"></p>
@@ -608,7 +617,7 @@
     const loadEntries = () => {
       try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { return []; }
     };
-    const saveEntries = list => localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    const saveEntries = list => { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); window.dispatchEvent(new Event('finanrider:changed')); };
 
     const loadCards = () => {
       try {
@@ -623,7 +632,7 @@
       localStorage.setItem(CARDS_KEY, JSON.stringify(def));
       return def;
     };
-    const saveCards = list => localStorage.setItem(CARDS_KEY, JSON.stringify(list));
+    const saveCards = list => { localStorage.setItem(CARDS_KEY, JSON.stringify(list)); window.dispatchEvent(new Event('finanrider:changed')); };
 
     const loadNumSetting = (key, fallback) => {
       const n = Number(localStorage.getItem(key));
@@ -1188,6 +1197,7 @@
                 ${cardPill}
                 ${taxBadge}
                 ${deductibleBadge}
+                ${String(e.id).startsWith('id-banco') ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800">Real</span>' : String(e.date).startsWith(new Date().toISOString().slice(0, 7)) ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Estimativa</span>' : ''}
                 ${isPay ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900">${t('abateBadge')}</span>` : ''}
               </div>
               <p class="text-xs text-slate-500 mt-0.5">${e.date} • ${e.paymentMethod || e.payment || catLabel}</p>
@@ -1250,18 +1260,22 @@
     });
     document.getElementById('taxPercentInput').addEventListener('change', e => {
       localStorage.setItem(TAX_KEY, e.target.value);
+      window.dispatchEvent(new Event('finanrider:changed'));
       render();
     });
     document.getElementById('dailyRateInput').addEventListener('change', e => {
       localStorage.setItem(DAILY_RATE_KEY, e.target.value);
+      window.dispatchEvent(new Event('finanrider:changed'));
       render();
     });
     document.getElementById('workDaysInput').addEventListener('change', e => {
       localStorage.setItem(WORK_DAYS_KEY, e.target.value);
+      window.dispatchEvent(new Event('finanrider:changed'));
       render();
     });
     document.getElementById('dedRateInput').addEventListener('change', e => {
       localStorage.setItem(DED_RATE_KEY, e.target.value);
+      window.dispatchEvent(new Event('finanrider:changed'));
       render();
     });
     document.getElementById('cancelEditBtn').addEventListener('click', () => { resetForm(); toast(currentLang === 'en' ? 'Edit discarded.' : 'Edição descartada.'); });
@@ -1569,6 +1583,7 @@
     document.getElementById('clearAllBtn').addEventListener('click', () => {
       if (confirm(currentLang === 'en' ? 'Clear local data?' : 'Apagar todos os dados locais?')) {
         localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem('finanrider_sync_base');
         resetForm();
         toast(currentLang === 'en' ? 'Cleared.' : 'Dados apagados.');
         render();
@@ -1604,22 +1619,6 @@
       }
     };
 
-    const showUser = async () => {
-      const { data } = await db.auth.getSession();
-      const email = data.session?.user?.email;
-      $('cloudLogin').classList.toggle('hidden', Boolean(email));
-      $('cloudActions').classList.toggle('hidden', !email);
-      msg(email ? `Conectado: ${email}` : 'Entre para enviar ou baixar os dados.');
-    };
-
-    const run = async fn => {
-      const buttons = document.querySelectorAll('#cloudBox button');
-      buttons.forEach(b => b.disabled = true);
-      try { await fn(); }
-      catch (err) { msg(`Erro: ${err.message || err}`); }
-      finally { buttons.forEach(b => b.disabled = false); }
-    };
-
     const toRow = e => ({
       id: String(e.id), type: e.type, date: e.date,
       description: e.description || e.desc || '',
@@ -1639,78 +1638,319 @@
       deductible: r.deductible, businessPercent: Number(r.business_percent)
     });
 
-    // Espelha uma lista local numa tabela: grava primeiro, depois apaga o que sobrou na nuvem
-    const mirror = async (table, rows, remoteIds) => {
-      for (let i = 0; i < rows.length; i += 500) {
-        ok(await db.from(table).upsert(rows.slice(i, i + 500), { onConflict: 'user_id,id' }));
-      }
-      const keep = new Set(rows.map(r => r.id));
-      const extra = remoteIds.filter(id => !keep.has(id));
-      for (let i = 0; i < extra.length; i += 100) {
-        ok(await db.from(table).delete().in('id', extra.slice(i, i + 100)));
-      }
+    const OWNER = 'finanrider_sync_owner', BASE = 'finanrider_sync_base';
+    let user = null, busy = false, again = false, timer;
+
+    const strip = row => { const { updated_at, ...rest } = row; return JSON.stringify(rest); };
+    const cardRow = c => ({ id: String(c.id), name: c.name, opening_balance: Number(c.openingBalance || 0) });
+    const readSettings = () => ({
+      taxPct: loadNumSetting(TAX_KEY, 20), dailyRate: loadNumSetting(DAILY_RATE_KEY, 100),
+      workDays: loadNumSetting(WORK_DAYS_KEY, 20), dedRate: loadNumSetting(DED_RATE_KEY, 25),
+      cofre: loadCofreByTaxYear(loadEntries(), loadNumSetting(TAX_KEY, 20)),
+      rules: JSON.parse(localStorage.getItem('finanrider_import_rules') || '{}')
+    });
+    // jsonb não preserva a ordem das chaves, por isso ordenamos antes de comparar
+    const stable = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x)
+      ? Object.fromEntries(Object.keys(x).sort().map(key => [key, x[key]])) : x);
+    const snapshot = () => stable([loadEntries(), loadCards(), readSettings()]);
+
+    const writeSettings = s => {
+      const pairs = [[TAX_KEY, 'taxPct', 'taxPercentInput'], [DAILY_RATE_KEY, 'dailyRate', 'dailyRateInput'],
+        [WORK_DAYS_KEY, 'workDays', 'workDaysInput'], [DED_RATE_KEY, 'dedRate', 'dedRateInput']];
+      for (const [key, name, input] of pairs) { localStorage.setItem(key, s[name]); $(input).value = s[name]; }
+      localStorage.setItem(COFRE_BY_TY_KEY, JSON.stringify(s.cofre));
+      localStorage.setItem('finanrider_import_rules', JSON.stringify(s.rules || {}));
     };
 
-    $('cloudLoginBtn').addEventListener('click', () => run(async () => {
-      ok(await db.auth.signInWithPassword({ email: $('cloudEmail').value.trim(), password: $('cloudPass').value }));
+    const clearDevice = () => [STORAGE_KEY, CARDS_KEY, COFRE_BY_TY_KEY, BASE, OWNER, 'finanrider_import_rules'].forEach(k => localStorage.removeItem(k));
+
+    const upload = async (table, rows) => {
+      for (let i = 0; i < rows.length; i += 500) {
+        ok(await db.from(table).upsert(rows.slice(i, i + 500).map(r => ({ ...r, updated_at: new Date().toISOString() })), { onConflict: 'user_id,id' }));
+      }
+    };
+    const remove = async (table, ids) => {
+      for (let i = 0; i < ids.length; i += 100) ok(await db.from(table).delete().in('id', ids.slice(i, i + 100)));
+    };
+
+    // Três vias: só envia o que ESTE aparelho mudou desde a última sincronização
+    const doSync = async () => {
+      let base = JSON.parse(localStorage.getItem(BASE) || 'null');
+      const owner = localStorage.getItem(OWNER);
+      if (owner && owner !== user.id) { exportJson(); clearDevice(); base = null; }
+
+      const before = snapshot();
+      const entries = loadEntries(), cards = loadCards(), settings = readSettings();
+      if (entries.some(e => !isValidIsoDate(e.date) || !(Number(e.amount) >= 0))) throw new Error('há lançamentos com data ou valor inválido');
+
+      let first = false;
+      if (!base) {
+        first = true;
+        const remoteCount = (await fetchAll('entries', 'id')).length;
+        // Nuvem vazia: só envia se a pessoa confirmar que os dados são dela
+        if (!remoteCount && entries.length && confirm(`Os ${entries.length} lançamentos deste aparelho são de ${user.email}? OK envia para esta conta.`)) {
+          await upload('entries', entries.map(toRow));
+          await upload('cards', cards.map(cardRow));
+          ok(await db.from('settings').upsert({ data: settings }, { onConflict: 'user_id' }));
+        } else if (entries.length) {
+          exportJson(); // cópia de segurança antes de substituir
+        }
+      } else {
+        const changed = (list, known) => list.filter(r => known[r.id] !== strip(r));
+        const gone = (list, known) => { const ids = new Set(list.map(r => r.id)); return Object.keys(known).filter(id => !ids.has(id)); };
+        const eRows = entries.map(toRow), cRows = cards.map(cardRow);
+        let eGone = gone(eRows, base.entries);
+        if (eGone.length > 20 && !window.finanSkipDeleteAsk && !confirm(`Apagar ${eGone.length} lançamentos também da nuvem? Cancelar mantém os da nuvem.`)) eGone = [];
+        await upload('entries', changed(eRows, base.entries));
+        await remove('entries', eGone);
+        await upload('cards', changed(cRows, base.cards));
+        await remove('cards', gone(cRows, base.cards));
+        if (stable(settings) !== base.settings) ok(await db.from('settings').upsert({ data: settings, updated_at: new Date().toISOString() }, { onConflict: 'user_id' }));
+      }
+
+      const rows = await fetchAll('entries', '*');
+      const remoteCards = await fetchAll('cards', '*');
+      const remoteSettings = ok(await db.from('settings').select('data').maybeSingle())?.data;
+      // Se algo foi lançado enquanto sincronizava, recomeça sem sobrescrever
+      if (snapshot() !== before) { again = true; return; }
+
+      rows.sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+      const newEntries = rows.map(fromRow);
+      const newCards = remoteCards.map(c => ({ id: c.id, name: c.name, openingBalance: Number(c.opening_balance) }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(newEntries));
+      localStorage.setItem(CARDS_KEY, JSON.stringify(newCards));
+      if (remoteSettings) writeSettings(remoteSettings);
+      else if (first) localStorage.removeItem(COFRE_BY_TY_KEY);
+      localStorage.setItem(OWNER, user.id);
+      localStorage.setItem(BASE, JSON.stringify({
+        entries: Object.fromEntries(newEntries.map(e => [e.id, strip(toRow(e))])),
+        cards: Object.fromEntries(newCards.map(c => [c.id, strip(cardRow(c))])),
+        settings: remoteSettings ? stable(remoteSettings) : ''
+      }));
+      window.finanSkipDeleteAsk = false;
+      render();
+      msg(`Sincronizado: ${newEntries.length} lançamentos, ${new Date().toLocaleTimeString('pt-BR')} (${user.email})`);
+    };
+
+    const sync = async () => {
+      if (!user) return false;
+      if (busy) { again = true; return false; }
+      busy = true;
+      let done = false;
+      try { await doSync(); done = true; }
+      catch (err) { msg(`Sem sincronizar: ${err.message || err}. Os dados continuam neste aparelho.`); }
+      finally { busy = false; }
+      if (again) { again = false; schedule(); return false; }
+      return done;
+    };
+    const schedule = () => { clearTimeout(timer); timer = setTimeout(sync, 1500); };
+
+    const showUser = async () => {
+      const { data } = await db.auth.getSession();
+      user = data.session?.user || null;
+      $('cloudLogin').classList.toggle('hidden', Boolean(user));
+      $('cloudActions').classList.toggle('hidden', !user);
+      msg(user ? `Conectado: ${user.email}` : 'Entre para sincronizar os dados.');
+      await sync();
+    };
+
+    $('cloudLoginBtn').addEventListener('click', async () => {
+      const { error } = await db.auth.signInWithPassword({ email: $('cloudEmail').value.trim(), password: $('cloudPass').value });
+      if (error) return msg(`Erro: ${error.message}`);
       $('cloudPass').value = '';
       await showUser();
-    }));
+    });
 
-    $('cloudLogoutBtn').addEventListener('click', () => run(async () => {
-      ok(await db.auth.signOut());
-      await showUser();
-    }));
+    $('cloudSyncBtn').addEventListener('click', sync);
 
-    $('cloudPushBtn').addEventListener('click', () => run(async () => {
-      const entries = loadEntries();
-      if (!entries.length) return msg('Não há lançamentos neste aparelho. Nada foi enviado.');
-      const bad = entries.filter(e => !isValidIsoDate(e.date) || !(Number(e.amount) >= 0)).length;
-      if (bad) return msg(`${bad} lançamento(s) com data ou valor inválido. Corrija antes de enviar.`);
-      if (new Set(entries.map(e => String(e.id))).size !== entries.length) return msg('Há lançamentos com ID repetido. Nada foi enviado.');
-      const remote = (await fetchAll('entries', 'id')).map(r => r.id);
-      if (!confirm(`Enviar ${entries.length} lançamentos para a nuvem? A nuvem (${remote.length}) ficará igual a este aparelho.`)) return;
-      msg('Enviando...');
-      await mirror('entries', entries.map(toRow), remote);
-      const cards = loadCards().map(c => ({ id: String(c.id), name: c.name, opening_balance: Number(c.openingBalance || 0), updated_at: new Date().toISOString() }));
-      await mirror('cards', cards, (await fetchAll('cards', 'id')).map(r => r.id));
-      const data = {
-        taxPct: loadNumSetting(TAX_KEY, 20), dailyRate: loadNumSetting(DAILY_RATE_KEY, 100),
-        workDays: loadNumSetting(WORK_DAYS_KEY, 20), dedRate: loadNumSetting(DED_RATE_KEY, 25),
-        cofre: loadCofreByTaxYear(entries, loadNumSetting(TAX_KEY, 20))
-      };
-      ok(await db.from('settings').upsert({ data, updated_at: new Date().toISOString() }, { onConflict: 'user_id' }));
-      msg(`Enviado: ${entries.length} lançamentos e ${cards.length} cartões.`);
-    }));
-
-    $('cloudPullBtn').addEventListener('click', () => run(async () => {
-      const rows = await fetchAll('entries', '*');
-      if (!rows.length) return msg('A nuvem está vazia. Nada foi alterado.');
-      const cards = await fetchAll('cards', '*');
-      const settings = ok(await db.from('settings').select('data').maybeSingle())?.data;
-      const local = loadEntries().length;
-      if (!confirm(`Baixar ${rows.length} lançamentos? Eles substituem os ${local} deste aparelho.`)) return;
-      if (local) exportJson(); // cópia de segurança antes de substituir
-      rows.sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
-      saveEntries(rows.map(fromRow));
-      saveCards(cards.map(c => ({ id: c.id, name: c.name, openingBalance: Number(c.opening_balance) })));
-      if (settings) {
-        localStorage.setItem(TAX_KEY, settings.taxPct);
-        localStorage.setItem(DAILY_RATE_KEY, settings.dailyRate);
-        localStorage.setItem(WORK_DAYS_KEY, settings.workDays);
-        localStorage.setItem(DED_RATE_KEY, settings.dedRate);
-        saveCofreByTaxYear(settings.cofre);
-        $('taxPercentInput').value = settings.taxPct;
-        $('dailyRateInput').value = settings.dailyRate;
-        $('workDaysInput').value = settings.workDays;
-        $('dedRateInput').value = settings.dedRate;
-      }
+    $('cloudLogoutBtn').addEventListener('click', async () => {
+      // Só limpa o aparelho depois de tudo estar salvo na nuvem
+      if (!await sync()) return msg('Não foi possível sincronizar. Continua conectado.');
+      await db.auth.signOut();
+      clearDevice();
       resetForm();
       render();
-      msg(`Baixado: ${rows.length} lançamentos.`);
-    }));
+      await showUser();
+    });
 
+    window.addEventListener('finanrider:changed', schedule);
+    window.addEventListener('online', schedule);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) schedule(); });
+    setInterval(() => { if (!document.hidden) sync(); }, 60000);
     showUser();
+  })();
+  </script>
+  <!-- Importar extratos bancários -->
+  <script>
+  (() => {
+    const $ = id => document.getElementById(id);
+    const RULES = 'finanrider_import_rules';
+    const MONTHS = { jan: 1, fev: 2, feb: 2, mar: 3, abr: 4, apr: 4, mai: 5, may: 5, jun: 6, jul: 7, ago: 8, aug: 8, set: 9, sep: 9, out: 10, oct: 10, nov: 11, dez: 12, dec: 12 };
+    const IN = [['X', 'Ignorar'], ['IT', 'Ganho tributável'], ['IN', 'Não tributável']];
+    const OUT = [['O', 'Outros'], ['X', 'Ignorar (transferência própria)'], ['MD', 'Moto (trabalho)'], ['FD', 'Despesa fixa (trabalho)'], ['A', 'Alimentação'], ['OD', 'Outros (trabalho)'], ['PC', 'Pagamento de cartão']];
+    let found = [];
+
+    const csv = text => {
+      const sep = (text.split('\n')[0].match(/;/g) || []).length > (text.split('\n')[0].match(/,/g) || []).length ? ';' : ',';
+      const rows = []; let row = [], cell = '', q = false;
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += c; i++; } else q = false; } else cell += c; }
+        else if (c === '"') q = true;
+        else if (c === sep) { row.push(cell); cell = ''; }
+        else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+        else if (c !== '\r') cell += c;
+      }
+      if (cell || row.length) { row.push(cell); rows.push(row); }
+      return rows;
+    };
+    const isoDate = v => {
+      const s = String(v || '').trim().toLowerCase();
+      let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+      m = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/); if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+      m = s.match(/^(\d{1,2}) (?:de )?([a-z]{3})[a-z.]* (?:de )?(\d{4})/); if (m && MONTHS[m[2]]) return `${m[3]}-${String(MONTHS[m[2]]).padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+      return null;
+    };
+    const num = v => {
+      let s = String(v ?? '').replace(/[£\s]/g, '');
+      if (!s || /[€$]/.test(s)) return NaN;
+      if (/,\d{1,2}$/.test(s)) s = s.replace(/\./g, '').replace(',', '.'); else s = s.replace(/,/g, '');
+      return Number(s);
+    };
+    const bankName = (name, text) => /TransferWise/.test(text) ? 'Wise' : /Revolut|Completed Date/i.test(name + text.slice(0, 3000)) ? 'Revolut'
+      : /monzo/i.test(name) ? 'Monzo' : /Number,Date,Account,Amount,Subcategory,Memo/.test(text) ? 'Barclays' : name.replace(/\.csv$/i, '').slice(0, 20);
+
+    // Lê qualquer CSV que tenha colunas de data, descrição e valor
+    const parse = (name, text) => {
+      text = text.replace(/^\uFEFF/, '');
+      const bank = bankName(name, text), out = []; let col = null, header = false;
+      for (const r of csv(text)) {
+        const h = r.map(x => x.trim().toLowerCase());
+        const at = re => h.findIndex(x => re.test(x));
+        const d = at(/^(date|data|transaction date|completed date)$/);
+        const a = at(/^(amount|valor|value|dinheiro a entrar\/sair|amount \(gbp\))$/);
+        const mi = at(/^(money in|paid in|credit|credit amount)$/), mo = at(/^(money out|paid out|debit|debit amount)$/);
+        if (d >= 0 && (a >= 0 || (mi >= 0 && mo >= 0))) {
+          const text1 = [at(/^name$/), at(/^(memo|description|descrição|transaction description|merchant|counterparty|details|reference)$/)].filter(i => i >= 0);
+          col = { d, a, mi, mo, t: text1, cur: at(/^(currency|moeda)$/), st: at(/^state$/) }; header = true; continue;
+        }
+        if (!col) continue;
+        const date = isoDate(r[col.d]); if (!date) continue;
+        if (col.cur >= 0 && r[col.cur] && r[col.cur] !== 'GBP') continue;
+        if (col.st >= 0 && !/completed/i.test(r[col.st])) continue;
+        const amount = col.a >= 0 ? num(r[col.a]) : (Math.abs(num(r[col.mi]) || 0) - Math.abs(num(r[col.mo]) || 0));
+        if (!amount) continue;
+        const desc = col.t.map(i => r[i]).filter(Boolean).join(' ').replace(/[<>"'`&]/g, '').replace(/\s+/g, ' ').trim();
+        out.push({ date, amount, desc: desc || 'Sem descrição', bank });
+      }
+      if (!header) throw new Error(`não reconheci as colunas de "${name}" (preciso de data, descrição e valor)`);
+      return out;
+    };
+
+    const delivery = [[/roofoods|deliveroo/i, 'Deliveroo'], [/uber/i, 'Uber Eats'], [/gophr/i, 'Gophr'], [/stuart/i, 'Stuart'], [/just ?eat/i, 'Just Eat']];
+    const guess = r => {
+      const d = r.desc;
+      if (r.amount > 0) {
+        const app = delivery.find(x => x[0].test(d)); if (app) return ['IT', app[1]];
+        if (/DWP|universal credit/i.test(d)) return ['IN', 'Universal Credit'];
+        return ['X'];
+      }
+      if (/capital ?one/i.test(d)) return ['PC', 'Capital One'];
+      if (/amex|american exp/i.test(d)) return ['PC', 'Amex'];
+      if (/grigoletto|to revolut|to wise|to monzo/i.test(d)) return ['X'];
+      if (/lexham|gpslive|petrol|shell |esso|\bbp\b|motorc/i.test(d)) return ['MD'];
+      if (/h3g|hutchison|three/i.test(d)) return ['FD'];
+      if (/tesco|sainsbury|asda|lidl|aldi|morrisons|co-?op|mcdonald|kfc|greggs/i.test(d)) return ['A'];
+      return ['O'];
+    };
+    const keyOf = r => (r.amount > 0 ? '+' : '-') + r.desc.toUpperCase().replace(/[0-9]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 28);
+    const rules = () => { try { return JSON.parse(localStorage.getItem(RULES)) || {}; } catch { return {}; } };
+
+    const range = () => {
+      const m = $('impMonth').value;
+      return { m, rows: found.filter(r => r.date.startsWith(m) && r.date >= '2026-04-06') };
+    };
+    const keepEntry = (e, m) => !e.date.startsWith(m) || e.date < '2026-04-06' || (e.type === 'expense' && e.paymentMethod === 'Cartão de Crédito');
+
+    const preview = () => {
+      const { m, rows } = range(), saved = rules();
+      const now = new Date(), current = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      $('impOk').checked = false; $('impApply').disabled = true;
+      $('impConfirm').classList.toggle('hidden', !rows.length || m >= current);
+      if (!found.length) return;
+      if (m >= current) { $('impGroups').innerHTML = '<p class="text-xs text-rose-600">Só é possível fechar um mês terminado.</p>'; return; }
+      const groups = {};
+      for (const r of rows) { const g = groups[keyOf(r)] ||= { n: 0, total: 0, r }; g.n++; g.total += r.amount; }
+      const banks = [...new Set(rows.map(r => r.bank))].join(', ');
+      const removing = loadEntries().filter(e => !keepEntry(e, m)).length;
+      $('impGroups').innerHTML = `<p class="text-xs font-bold">${rows.length} movimentos (${banks || 'nenhum'}). Substituem ${removing} lançamentos do mês; compras no cartão lançadas à mão ficam.</p>`
+        + Object.entries(groups).sort((a, b) => Math.abs(b[1].total) - Math.abs(a[1].total)).map(([k, g]) => {
+          const pick = saved[k] || guess(g.r)[0];
+          return `<label class="flex items-center justify-between gap-2 text-[11px] border-b py-1"><span class="min-w-0 truncate">${g.r.desc.slice(0, 34)} (${g.n}) <b>${fmt(g.total)}</b></span><select data-key="${k}" class="rounded border border-slate-300 text-[11px] max-w-[45%]">${(g.r.amount > 0 ? IN : OUT).map(o => `<option value="${o[0]}" ${o[0] === pick ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></label>`;
+        }).join('');
+    };
+
+    const load = files => {
+      // Arquivos sobrepostos: conta cada movimento só uma vez
+      const all = new Map();
+      for (const f of files) {
+        const seen = {};
+        for (const r of parse(f.name, f.text)) {
+          const k = [r.bank, r.date, r.amount, r.desc].join('|');
+          seen[k] = (seen[k] || 0) + 1;
+          all.set(`${k}|${seen[k]}`, r);
+        }
+      }
+      found = [...all.values()];
+      preview();
+    };
+
+    const apply = () => {
+      const { m, rows } = range(), saved = rules();
+      if (!rows.length || !$('impOk').checked) return;
+      const picks = {};
+      document.querySelectorAll('#impGroups select').forEach(s => { picks[s.dataset.key] = s.value; });
+      const sum = list => list.reduce((t, x) => t + x, 0);
+      const oldIncome = sum(loadEntries().filter(e => !keepEntry(e, m) && e.type === 'income' && e.taxable !== false).map(e => Number(e.amount)));
+      const newIncome = sum(rows.filter(r => picks[keyOf(r)] === 'IT').map(r => r.amount));
+      const low = newIncome < oldIncome * 0.8 ? 'ATENÇÃO: a renda dos extratos é bem menor que a lançada. Pode faltar uma conta!\n\n' : '';
+      if (!confirm(`${low}Fechar ${m}?\nRenda lançada hoje: ${fmt(oldIncome)}\nRenda dos extratos: ${fmt(newIncome)}\nUm backup será baixado antes.`)) return;
+      exportJson();
+      const made = [], stamp = Date.now();
+      rows.forEach((r, i) => {
+        const code = picks[keyOf(r)]; saved[keyOf(r)] = code;
+        if (code === 'X') return;
+        const inc = r.amount > 0, pay = code === 'PC', ded = ['MD', 'FD', 'OD'].includes(code);
+        const card = pay ? (guess(r)[1] || r.desc.slice(0, 20)) : '';
+        made.push({
+          id: `id-banco-${m}-${stamp}-${i}`, date: r.date, type: inc ? 'income' : pay ? 'card_payment' : 'expense',
+          description: inc ? `${guess(r)[1] || r.desc.slice(0, 30)} (${r.bank})` : pay ? card : r.desc.slice(0, 40),
+          amount: Math.round(Math.abs(r.amount) * 100) / 100,
+          category: inc ? 'Receita' : pay ? 'Cartão de Crédito' : { MD: 'Moto', FD: 'Despesas Fixas', A: 'Alimentação' }[code] || 'Outros',
+          paymentMethod: pay ? 'Cartão de Crédito' : 'Dinheiro/Débito',
+          cardId: pay ? loadCards().find(c => c.name.toLowerCase() === card.toLowerCase())?.id || null : null, cardName: card,
+          taxable: code === 'IT', deductible: ded, businessPercent: ded ? 100 : 0
+        });
+      });
+      localStorage.setItem(RULES, JSON.stringify(saved));
+      window.finanSkipDeleteAsk = true;
+      saveEntries([...loadEntries().filter(e => keepEntry(e, m)), ...made]);
+      $('monthSelector').value = m;
+      render();
+      $('impGroups').innerHTML = `<p class="text-xs text-emerald-700 font-bold">Mês ${m} fechado: ${made.length} lançamentos reais.</p>`;
+      $('impConfirm').classList.add('hidden');
+    };
+
+    const prev = new Date(); prev.setDate(0);
+    $('impMonth').value = `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, '0')}`;
+    $('impFiles').addEventListener('change', async e => {
+      try { load(await Promise.all([...e.target.files].map(async f => ({ name: f.name, text: await f.text() })))); }
+      catch (err) { found = []; $('impConfirm').classList.add('hidden'); $('impGroups').innerHTML = ''; toast(`Erro: ${err.message}`); $('impGroups').textContent = `Erro: ${err.message}`; }
+    });
+    $('impMonth').addEventListener('change', preview);
+    $('impOk').addEventListener('change', e => { $('impApply').disabled = !e.target.checked; });
+    $('impApply').addEventListener('click', apply);
+    window.finanImport = { parse, load, apply };
   })();
   </script>
 </body>
