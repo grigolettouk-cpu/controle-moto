@@ -1692,8 +1692,6 @@
           await upload('entries', entries.map(toRow));
           await upload('cards', cards.map(cardRow));
           ok(await db.from('settings').upsert({ data: settings }, { onConflict: 'user_id' }));
-        } else if (entries.length) {
-          exportJson(); // cópia de segurança antes de substituir
         }
       } else {
         const changed = (list, known) => list.filter(r => known[r.id] !== strip(r));
@@ -1717,6 +1715,9 @@
       rows.sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
       const newEntries = rows.map(fromRow);
       const newCards = remoteCards.map(c => ({ id: c.id, name: c.name, openingBalance: Number(c.opening_balance) }));
+      // Primeira sincronização: backup só depois de a nuvem responder, uma vez, e só se algo for mudar
+      const sig = list => list.map(e => strip(toRow(e))).sort().join();
+      if (first && entries.length && sig(entries) !== sig(newEntries)) exportJson();
       localStorage.setItem(STORAGE_KEY, JSON.stringify(newEntries));
       localStorage.setItem(CARDS_KEY, JSON.stringify(newCards));
       if (remoteSettings) writeSettings(remoteSettings);
