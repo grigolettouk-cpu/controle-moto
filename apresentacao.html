@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FinanRider</title>
+<meta property="og:title" content="FinanRider">
+<meta property="og:description" content="Ganhos, despesas e impostos das suas entregas / Delivery earnings, costs and tax">
+<meta property="og:image" content="https://grigolettouk-cpu.github.io/controle-moto/capa.png">
+<meta property="og:url" content="https://grigolettouk-cpu.github.io/controle-moto/apresentacao.html">
+<meta property="og:type" content="website">
+<style>
+body{margin:0;font-family:system-ui,sans-serif;background:#e2e8f0;color:#0f172a;line-height:1.5}
+main,nav{max-width:30rem;margin:auto}main{background:#f8fafc;padding-bottom:1rem}
+nav{display:flex;justify-content:flex-end;gap:.25rem;padding:.6rem;background:#065f46}
+nav button{border:0;border-radius:.6rem;padding:.4rem .8rem;font-weight:700;background:#022c22;color:#d1fae5}
+nav button[aria-pressed=true]{background:#fff;color:#022c22}
+header{background:#065f46;color:#fff;text-align:center;padding:1rem 1.25rem 2rem;border-radius:0 0 2rem 2rem}
+header img{width:96px;height:96px;border-radius:22px}
+.btn{display:block;background:#fbbf24;color:#0f172a;font-weight:800;text-decoration:none;padding:.9rem;border-radius:1rem}
+section{padding:0 1.25rem}h2{color:#065f46}li{margin:.5rem 0}footer{margin-top:2rem;font-size:.8rem;color:#64748b;text-align:center}
+</style>
+</head>
+<body>
+<nav><button type="button" data-b="pt">PT</button><button type="button" data-b="en">EN</button></nav>
+<main data-l="pt" lang="pt-BR" hidden>
+<header><img src="./icon-192.png" alt=""><h1>FinanRider</h1><p>Controle ganhos, despesas e impostos das suas entregas</p><a class="btn" href="./">Abrir o app</a></header>
+<section><h2>O que o app faz</h2><ul><li>Ganhos e despesas do dia</li><li>Estimativa de imposto</li><li>Importa extratos do banco</li><li>Celular e computador iguais</li></ul><h2>Como começar</h2><ol><li>Crie o seu cadastro</li><li>Aguarde a aprovação</li><li>Adicione o ícone à tela</li></ol><h2>Instalar o ícone</h2><p>Android: Chrome → menu ⋮ → Adicionar à tela inicial</p><p>iPhone: Safari → Compartilhar → Adicionar à Tela de Início</p><footer><a href="./privacidade.html">Privacidade</a> • Estimativas, não é consultoria fiscal.</footer></section></main>
+<main data-l="en" lang="en-GB" hidden>
+<header><img src="./icon-192.png" alt=""><h1>FinanRider</h1><p>Track your delivery earnings, costs and tax</p><a class="btn" href="./">Open the app</a></header>
+<section><h2>What the app does</h2><ul><li>Daily earnings and expenses</li><li>Tax estimate</li><li>Imports bank statements</li><li>Phone and computer in sync</li></ul><h2>How to start</h2><ol><li>Create your account</li><li>Wait for approval</li><li>Add the icon to your screen</li></ol><h2>Install the icon</h2><p>Android: Chrome → menu ⋮ → Add to Home screen</p><p>iPhone: Safari → Share → Add to Home Screen</p><footer><a href="./privacidade.html">Privacy</a> • Estimates only, not tax advice.</footer></section></main>
+<script>
+const show = l => {
+  document.querySelectorAll('main').forEach(m => m.hidden = m.dataset.l !== l);
+  document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-pressed', b.dataset.b === l));
+};
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => show(b.dataset.b));
+show(new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'pt');
+</script>
+</body>
+</html>
