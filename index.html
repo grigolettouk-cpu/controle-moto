@@ -26,26 +26,29 @@
 </head>
 <body class="bg-slate-100 text-slate-900 min-h-screen pb-28">
   <header class="sticky top-0 z-30 bg-emerald-800 text-white shadow-md">
-    <div class="max-w-3xl mx-auto px-4 py-3.5 flex items-center justify-between gap-2.5">
+    <div class="max-w-3xl mx-auto px-3 sm:px-4 py-3 flex items-center justify-between gap-1.5 sm:gap-2.5">
       <div class="min-w-0 flex items-center gap-2">
         <img src="./icon-192.png" alt="" class="w-8 h-8 rounded-lg shrink-0" />
-        <h1 data-i18n="appTitle" class="text-base sm:text-lg font-extrabold tracking-tight truncate">FinanRider</h1>
+        <div class="min-w-0">
+          <h1 data-i18n="appTitle" class="text-sm sm:text-lg font-extrabold tracking-tight leading-tight">FinanRider</h1>
+          <p data-i18n="appSub" class="text-[10px] sm:text-xs leading-tight text-emerald-100">Controle financeiro pessoal</p>
+        </div>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
         <button type="button" id="shareBtn" class="hidden w-9 h-9 rounded-xl bg-white items-center justify-center shrink-0" aria-label="Compartilhar pelo WhatsApp" title="Compartilhar pelo WhatsApp">
           <img src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0iTGF5ZXJfMSIgZGF0YS1uYW1lPSJMYXllciAxIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA3MjAgNzIwIj4KICA8ZGVmcz4KICAgIDxzdHlsZT4KICAgICAgLmNscy0xIHsKICAgICAgICBmaWxsOiAjMjVkMzY2OwogICAgICB9CiAgICA8L3N0eWxlPgogIDwvZGVmcz4KICA8cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik0zNjAsMEMxNjEuMTgsMCwwLDE2MS4xOCwwLDM2MGMwLDY1LjQxLDE3LjQ1LDEyNi43NSw0Ny45NCwxNzkuNjFMMCw3MjBsMTg3LjAyLTQ0LjIxYzUxLjM0LDI4LjE4LDExMC4yOCw0NC4yMSwxNzIuOTgsNDQuMjEsMTk4LjgyLDAsMzYwLTE2MS4xOCwzNjAtMzYwUzU1OC44MiwwLDM2MCwwWk0zNjAsNjU1LjUyYy02MC4xNywwLTExNi4xMy0xNy45OC0xNjIuODItNDguODdsLTExMC40OSwyOC4xNCwzMC45OS0xMDUuNjFjLTMzLjUzLTQ3LjkzLTUzLjItMTA2LjI2LTUzLjItMTY5LjE5LDAtMTYzLjIxLDEzMi4zMS0yOTUuNTIsMjk1LjUyLTI5NS41MnMyOTUuNTIsMTMyLjMxLDI5NS41MiwyOTUuNTItMTMyLjMxLDI5NS41Mi0yOTUuNTIsMjk1LjUyWiIvPgogIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTQ0NC4zNSw0MDcuNTJsODcuMSw0MS4wNmM0LDEuODgsNi41Niw1Ljk0LDYuMiwxMC4zNC0uOTQsMTEuNDYtNS41NCwzNC40My0yNi4xMyw1NS4wMi01OC4xMiw1OC4xMi0xNjIuNDktNy42NC0xNjYuNzQtMTAuMTgtMjUuNjctMTMuNzktNTAuMDYtMzIuMjQtNzMuMTktNTUuMzYtMjMuMTItMjMuMTItNDEuNTgtNDcuNTItNTUuMzctNzMuMTktMi41NS00LjI0LTY4LjMxLTEwOC42MS0xMC4xOC0xNjYuNzQsMjAuNTktMjAuNTksNDMuNTYtMjUuMTksNTUuMDItMjYuMTMsNC40MS0uMzYsOC40NiwyLjIsMTAuMzQsNi4ybDQxLjA3LDg3LjFjMS45NCw0LjEyLDEuMDksOS4wMi0yLjEzLDEyLjI0bC0zMC42MSwzMC42MWMtNi42Miw2LjYyLTguNTYsMTYuOTMtNCwyNS4xMSwxMS4xNywyMC4wMywyNi4xOSwzOS4zMiw0My41OSw1Ny4wNywxNy43NSwxNy40LDM3LjA0LDMyLjQzLDU3LjA3LDQzLjU5LDguMTgsNC41NiwxOC40OCwyLjYyLDI1LjExLTRsMzAuNjEtMzAuNjFjMy4yMi0zLjIyLDguMTItNC4wOCwxMi4yNC0yLjEzWiIvPgo8L3N2Zz4=" alt="" class="w-6 h-6" />
         </button>
         <div class="inline-flex rounded-xl bg-emerald-950/70 p-0.5 border border-emerald-500/40 shrink-0">
-          <button type="button" data-lang="pt" class="lang-btn inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white text-emerald-950">
-            <svg class="w-4 h-3 rounded-[2px] shrink-0" viewBox="0 0 24 16" aria-hidden="true">
+          <button type="button" data-lang="pt" class="lang-btn inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap px-1.5 sm:px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white text-emerald-950">
+            <svg class="w-3 h-2 sm:w-4 sm:h-3 rounded-[2px] shrink-0" viewBox="0 0 24 16" aria-hidden="true">
               <rect width="24" height="16" fill="#009b3a"/>
               <polygon points="12,2 22,8 12,14 2,8" fill="#ffdf00"/>
               <circle cx="12" cy="8" r="3.4" fill="#002776"/>
             </svg>
             <span>PT</span>
           </button>
-          <button type="button" data-lang="en" class="lang-btn inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 rounded-lg text-xs font-bold text-emerald-100">
-            <svg class="w-4 h-3 rounded-[2px] shrink-0" viewBox="0 0 24 16" aria-hidden="true">
+          <button type="button" data-lang="en" class="lang-btn inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap px-1.5 sm:px-2.5 py-1.5 rounded-lg text-xs font-bold text-emerald-100">
+            <svg class="w-3 h-2 sm:w-4 sm:h-3 rounded-[2px] shrink-0" viewBox="0 0 24 16" aria-hidden="true">
               <rect width="24" height="16" fill="#012169"/>
               <path d="M0,0 L24,16 M24,0 L0,16" stroke="#fff" stroke-width="3.2"/>
               <path d="M0,0 L24,16 M24,0 L0,16" stroke="#c8102e" stroke-width="1.6"/>
@@ -56,7 +59,7 @@
           </button>
         </div>
         <span class="relative inline-block shrink-0">
-          <input type="month" id="monthSelector" class="appearance-none w-[6.5rem] h-9 bg-emerald-900/80 border border-emerald-500/40 text-transparent text-xs font-semibold rounded-xl px-2" />
+          <input type="month" id="monthSelector" class="appearance-none w-[5rem] sm:w-[6.5rem] h-9 bg-emerald-900/80 border border-emerald-500/40 text-transparent text-xs font-semibold rounded-xl px-2" />
           <span id="monthLabel" class="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-xs sm:text-sm font-semibold text-white whitespace-nowrap"></span>
         </span>
       </div>
@@ -413,7 +416,7 @@
     const I18N = {
       pt: {
         appTitle: 'FinanRider',
-        appSub: 'Moeda: Libras esterlinas (£) • Uso diário',
+        appSub: 'Controle financeiro pessoal',
         backupTitle: 'Backup local ativo',
         backupSub: 'Salvo no navegador; exporte JSON ou Excel para o Google Drive.',
         backupBtn: 'Backup Drive',
@@ -505,7 +508,7 @@
       },
       en: {
         appTitle: 'FinanRider',
-        appSub: 'Currency: British Pounds (£) • Daily tracker',
+        appSub: 'Personal finance tracker',
         backupTitle: 'Local backup active',
         backupSub: 'Saved in browser; export JSON or Excel to Google Drive.',
         backupBtn: 'Drive Backup',
@@ -1283,7 +1286,7 @@
     document.getElementById('entryPayment').addEventListener('change', toggleCardField);
     document.getElementById('monthSelector').addEventListener('click', e => { try { e.target.showPicker(); } catch {} });
     document.getElementById('shareBtn').addEventListener('click', () => {
-      const url = new URL('apresentacao.html' + (currentLang === 'en' ? '?lang=en' : ''), location.href).href;
+      const url = new URL('apresentacao.html?v=2' + (currentLang === 'en' ? '&lang=en' : ''), location.href).href;
       const text = currentLang === 'en' ? 'Take a look at FinanRider: ' : 'Conheça o FinanRider: ';
       window.open('https://wa.me/?text=' + encodeURIComponent(text + url), '_blank', 'noopener');
     });
