@@ -1049,7 +1049,10 @@
       }
 
       const totalCardDebt = cards.reduce((s, c) => s + calcCardDebt(c.id, entries, cards), 0);
-      const balance = incomeAll - expenseAll - cardPaymentsMonth;
+      // Saldo = dinheiro que sobrou: compras no cartão só saem da conta quando a fatura é paga
+      const cardSpendMonth = monthEntries.filter(e => e.type === 'expense' && (e.paymentMethod || e.payment) === 'Cartão de Crédito')
+        .reduce((t, e) => t + Number(e.amount || 0), 0);
+      const balance = incomeAll - (expenseAll - cardSpendMonth) - cardPaymentsMonth;
       const monthProfit = Math.max(0, taxableIncome - deductibleMonth);
       const monthCofre = monthProfit * (taxPct / 100);
 
